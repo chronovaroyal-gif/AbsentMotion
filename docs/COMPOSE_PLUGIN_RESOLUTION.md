@@ -1,0 +1,1 @@
+The Compose compiler plugin is also provided by the shared build-logic classpath, so the root plugin declaration no longer pins a second version.
