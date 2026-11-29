@@ -79,6 +79,7 @@
         <activity
             android:name="com.donnclab.kinetiframe.MainActivity"
             android:exported="false"
+            android:theme="@style/Theme.KinetiFrame.Starting"
             android:windowSoftInputMode="adjustResize" />
 
         <provider
