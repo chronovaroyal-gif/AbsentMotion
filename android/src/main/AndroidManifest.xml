@@ -30,7 +30,7 @@
 
     <application
         android:name="com.donnclab.kinetiframe.KinetiFrameApplication"
-        android:label="AbsentMotion"
+        android:label="NexCut"
         android:icon="@mipmap/ic_launcher"
         android:hasCode="true"
         android:allowBackup="true"
