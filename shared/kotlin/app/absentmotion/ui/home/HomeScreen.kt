@@ -213,6 +213,7 @@ fun HomeScreen(
     var version by remember { mutableIntStateOf(0) }
     var tab by rememberSaveable { mutableIntStateOf(lastTab) }
     var page by rememberSaveable { mutableIntStateOf(if (lastPage == 3) 0 else lastPage.coerceIn(0, 2)) }
+    LaunchedEffect(page) { if (page == 3) page = 0 }
     var customizingTools by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
     var deletingMany by remember { mutableStateOf<List<ProjectInfo>?>(null) }
