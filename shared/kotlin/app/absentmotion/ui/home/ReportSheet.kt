@@ -1,6 +1,7 @@
 package app.absentmotion.ui.home
 
 import android.os.Build
+import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,10 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,9 +69,9 @@ internal fun reportDetails(context: Context, summary: String): String {
 @Composable
 internal fun ReportDialog(summary: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val details = remember(summary) { reportDetails(context, summary) }
-    LaunchedEffect(details) { clipboard.setText(AnnotatedString(details)) }
+    LaunchedEffect(details) { clipboard.setClipEntry(ClipData.newPlainText("NexCut report", details).toClipEntry()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.report_title), color = Am.Navy) },
