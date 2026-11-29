@@ -212,7 +212,7 @@ fun HomeScreen(
     var loaded by remember { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
     var tab by rememberSaveable { mutableIntStateOf(lastTab) }
-    var page by rememberSaveable { mutableIntStateOf(lastPage) }
+    var page by rememberSaveable { mutableIntStateOf(lastPage.coerceIn(0, 2)) }
     var customizingTools by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
     var deletingMany by remember { mutableStateOf<List<ProjectInfo>?>(null) }
@@ -255,7 +255,7 @@ fun HomeScreen(
         scope.launch { withContext(Dispatchers.IO) { ids.forEach { store.delete(it, context.getExternalFilesDir(null)?.resolve("ai")) } }; version++ }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> if (uris.isNotEmpty()) onImportFiles(uris) }
-    val toReport = imported.filter { it.sections.isNotEmpty() || it.community != null }
+    val toReport = imported.filter { it.sections.isNotEmpty() }
     LaunchedEffect(imported) {
         if (imported.isEmpty()) return@LaunchedEffect
         tab = if (imported.all { it.element }) 1 else 0
@@ -271,7 +271,7 @@ fun HomeScreen(
         scrimColor = Color.Black.copy(alpha = 0.94f),
         gesturesEnabled = drawer.isOpen,
     ) {
-        Box(Modifier.fillMaxSize().background(Am.HomeBg).swipeOpens(page != 3 && !creating && !settingsOpen, rtl) { scope.launch { drawer.open() } }) {
+        Box(Modifier.fillMaxSize().background(Am.HomeBg).swipeOpens(!creating && !settingsOpen, rtl) { scope.launch { drawer.open() } }) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.captionBar))) {
                 val picked = shown.filter { it.id in chosen }
                 if (chosen.isNotEmpty() && page == 0) SelectionBar(
@@ -284,8 +284,7 @@ fun HomeScreen(
                     onDelete = { deletingMany = picked },
                 ) else TopBar(onMenu = { scope.launch { drawer.open() } }, onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true }, onOpenAnimation = onOpenAnimation)
                 val fill = Modifier.weight(1f)
-                if (page == 3) CommunityTab(fill, engine) { onImportFile(Uri.fromFile(it)) }
-                else if (page == 2) ToolsTab(fill, store, settings, customizingTools, { customizingTools = it }, onImportLink = { onImportLink?.invoke() }) { id -> version++; onOpen(id) }
+                if (page == 2) ToolsTab(fill, store, settings, customizingTools, { customizingTools = it }, onImportLink = { onImportLink?.invoke() }) { id -> version++; onOpen(id) }
                 else if (page == 1) TemplatesTab(version + changes, onTemplate, onTemplateProject, fill, query, engine) else ProjectsPane(
                     Modifier.weight(1f), shown, loaded, tab, { tab = it }, settings, version + changes, onOpen, onExport, query,
                     onUpload = { picker.launch(arrayOf("text/xml", "application/xml", "application/zip", "application/octet-stream")) },
@@ -661,7 +660,6 @@ private fun ImportButtons(onDismiss: () -> Unit, onOpen: () -> Unit) {
 @Composable
 private fun ImportReports(reports: List<ImportReport>) {
     for (report in reports) {
-        report.community?.let { CommunityCard(it) }
         if (reports.size > 1 && report.community == null) Text(report.title, Modifier.padding(top = 8.dp), color = Am.Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         for ((heading, lines) in report.sections) {
             Text(heading.text(), Modifier.padding(top = 8.dp), color = Am.Navy, fontSize = 15.sp, fontWeight = FontWeight.Medium)
@@ -993,9 +991,8 @@ internal object BarSlide {
         val at = (if (rtl) width - x else x).coerceIn(0f, width)
         return when {
             at < side / 2f -> 0
-            at < side -> 3
+            at < side -> 1
             at <= side + gap -> null
-            at < side + gap + side / 2f -> 1
             tools -> 2
             else -> null
         }
@@ -1050,17 +1047,16 @@ private fun BottomBar(onNew: () -> Unit, page: Int, onPage: (Int) -> Unit, modif
                     }
                 }.padding(top = 12.dp),
         ) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                BarItem(stringResource(R.string.home_tab_projects), if (page == 0) HomeIcons.ProjectsTab else HomeIcons.ProjectsTabOff, held && page == 0) { onPage(0) }
-            }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                BarItem(stringResource(R.string.home_tab_community), if (page == 3) HomeIcons.CommunityTabOn else HomeIcons.CommunityTab, held && page == 3) { onPage(3) }
+            Row(Modifier.weight(2f)) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                    BarItem(stringResource(R.string.home_tab_projects), if (page == 0) HomeIcons.ProjectsTab else HomeIcons.ProjectsTabOff, held && page == 0) { onPage(0) }
+                }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                    BarItem(stringResource(R.string.home_tab_templates), if (page == 1) HomeIcons.TemplatesTabOn else HomeIcons.TemplatesTab, held && page == 1) { onPage(1) }
+                }
             }
             Spacer(Modifier.width(56.dp))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                BarItem(stringResource(R.string.home_tab_templates), if (page == 1) HomeIcons.TemplatesTabOn else HomeIcons.TemplatesTab, held && page == 1) { onPage(1) }
-            }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.weight(2f), contentAlignment = Alignment.TopCenter) {
                 if (tools) BarItem(stringResource(R.string.home_tab_tools), if (page == 2) HomeIcons.ToolsTabOn else HomeIcons.ToolsTab, held && page == 2) { onPage(2) }
             }
         }
