@@ -212,6 +212,16 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    // KinetiFrame animation engine and studio UI, hosted by the NexCut application.
+    implementation(project(":core"))
+    implementation(project(":engine"))
+    implementation(project(":data"))
+    implementation(project(":media"))
+    implementation(project(":actors"))
+    implementation(project(":studio"))
+    implementation(project(":presentation"))
+    implementation(project(":designsystem"))
+
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
