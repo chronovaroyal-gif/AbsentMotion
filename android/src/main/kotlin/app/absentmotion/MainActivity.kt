@@ -355,6 +355,7 @@ class MainActivity : ComponentActivity() {
                                 onTemplate = ::openTemplate, onTemplateProject = ::projectFromTemplate,
                                 onHistory = { historyFor = Triple(it.id, it.title, it.damaged) }, onCollect = ::collectMedia, changes = projectsChanged, engine = { engine },
                                 onImportLink = { if (!opening && !openingProject) projectLinkInput = "" },
+                                onOpenAnimation = { startActivity(Intent(this@MainActivity, com.donnclab.kinetiframe.MainActivity::class.java)) },
                             )
                         }
                         editingTemplate?.let { id ->

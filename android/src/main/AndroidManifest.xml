@@ -29,6 +29,7 @@
     </queries>
 
     <application
+        android:name="com.donnclab.kinetiframe.KinetiFrameApplication"
         android:label="AbsentMotion"
         android:icon="@mipmap/ic_launcher"
         android:hasCode="true"
@@ -74,6 +75,11 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name="com.donnclab.kinetiframe.MainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ImportActivity"

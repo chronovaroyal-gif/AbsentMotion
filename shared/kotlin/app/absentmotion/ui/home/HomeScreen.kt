@@ -206,6 +206,7 @@ fun HomeScreen(
     changes: Int = 0,
     engine: (() -> app.absentmotion.engine.EngineThread)? = null,
     onImportLink: (() -> Unit)? = null,
+    onOpenAnimation: () -> Unit = {},
 ) {
     var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
@@ -281,7 +282,7 @@ fun HomeScreen(
                     onDuplicate = { val ids = picked.map { it.id }; chosen = emptySet(); duplicate(ids) },
                     onSend = { picked.singleOrNull()?.let { chosen = emptySet(); DeviceSend.scan(context, it) } },
                     onDelete = { deletingMany = picked },
-                ) else TopBar(onMenu = { scope.launch { drawer.open() } }, onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true })
+                ) else TopBar(onMenu = { scope.launch { drawer.open() } }, onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true }, onOpenAnimation = onOpenAnimation)
                 val fill = Modifier.weight(1f)
                 if (page == 3) CommunityTab(fill, engine) { onImportFile(Uri.fromFile(it)) }
                 else if (page == 2) ToolsTab(fill, store, settings, customizingTools, { customizingTools = it }, onImportLink = { onImportLink?.invoke() }) { id -> version++; onOpen(id) }
@@ -358,7 +359,7 @@ private val lastScroll = intArrayOf(0, 0)
 private const val SearchAnimMs = 200
 
 @Composable
-private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, page: Int, onSearch: (String?) -> Unit, settings: AppSettings, onCustomizeTools: () -> Unit) {
+private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, page: Int, onSearch: (String?) -> Unit, settings: AppSettings, onCustomizeTools: () -> Unit, onOpenAnimation: () -> Unit) {
     val searching = search != null
     var shownText by remember { mutableStateOf(search.orEmpty()) }
     if (search != null) shownText = search
@@ -389,7 +390,17 @@ private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, 
             enter = fadeIn(fade),
             exit = fadeOut(fade),
         ) {
-            Text("AbsentMotion", color = Am.Navy, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("NexCut", color = Am.Navy, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                Box(
+                    Modifier.clip(RoundedCornerShape(8.dp)).background(Am.Card)
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenAnimation)
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("2D", color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
         AnimatedVisibility(
             !searching,

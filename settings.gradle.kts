@@ -15,6 +15,8 @@ dependencyResolutionManagement {
 rootProject.name = "NexCut"
 include(":app")
 project(":app").projectDir = file("android")
+include(":kinetiframeAppResources")
+project(":kinetiframeAppResources").projectDir = file("kinetiframe-app-resources")
 
 // KinetiFrame production modules are embedded in this one Android application.
 // Its separate :app module is intentionally not included.
