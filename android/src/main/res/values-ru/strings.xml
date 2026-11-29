@@ -2,6 +2,6 @@
 <resources>
     <string name="brand_name">NexCut</string>
     <string name="exit_title">Выйти из NexCut?</string>
-    <string name="problem_not_project_archive">Этот файл не является архивом проекта NexCut (.kframe).</string>
+    <string name="problem_not_project_archive">Этот файл не является архивом анимационного проекта NexCut.</string>
     <string name="preset_newer_version">Этот набор движения создан в более новой версии NexCut.</string>
 </resources>
