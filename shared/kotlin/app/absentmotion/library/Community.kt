@@ -15,7 +15,7 @@ import app.absentmotion.model.Scene
 import app.absentmotion.model.mapMediaUris
 import app.absentmotion.platform.encodeRgba
 import app.absentmotion.ui.home.GitHubReleaseAssetHosts
-import app.absentmotion.ui.home.HOME_PAGE
+import app.absentmotion.ui.home.MODEL_ASSETS_HOME_PAGE
 import app.absentmotion.ui.home.TrustedHttp
 import app.absentmotion.ui.home.UpdateSource
 import app.absentmotion.ui.home.isSha256
@@ -37,7 +37,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import app.absentmotion.ui.editor.matchesSearch
 
-private val COMMUNITY_OWNER = HOME_PAGE.removePrefix("https://github.com/").substringBefore('/')
+private val COMMUNITY_OWNER = MODEL_ASSETS_HOME_PAGE.removePrefix("https://github.com/").substringBefore('/')
 val COMMUNITY_RAW = "https://raw.githubusercontent.com/$COMMUNITY_OWNER/AbsentMotion-Community/main/"
 
 private const val INDEX_MAX_BYTES = 4L shl 20
