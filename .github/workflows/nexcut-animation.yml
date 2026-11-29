@@ -36,4 +36,4 @@ jobs:
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Compile KinetiFrame production modules inside NexCut
-        run: ./gradlew :presentation:compileDebugKotlin :studio:compileDebugKotlin :actors:compileDebugKotlin --no-daemon
+        run: ./gradlew :presentation:compileDebugKotlin :studio:compileDebugKotlin :actors:compileDebugKotlin :app:compileFossDebugKotlin --no-daemon
