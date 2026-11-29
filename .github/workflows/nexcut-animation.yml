@@ -57,8 +57,16 @@ jobs:
       - name: Assemble the single NexCut Android APK
         run: ./gradlew :app:assembleFossRelease --no-daemon
 
-      - name: Validate APK packaging
-        run: python3 tools/apk_check.py --unsigned android/build/outputs/apk/foss/release/*.apk
+      - name: Sign APK for device installation (temporary test key)
+        run: |
+          APK="$(find android/build/outputs/apk/foss/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          keytool -genkeypair -noprompt -keystore build/nexcut-test.keystore -storepass android -alias nexcut-test -keypass android -dname "CN=NexCut Test, OU=Development, O=NexCut, C=US" -keyalg RSA -keysize 2048 -validity 10000
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks build/nexcut-test.keystore --ks-key-alias nexcut-test --ks-pass pass:android --key-pass pass:android --out "$APK.signed" "$APK"
+          mv "$APK.signed" "$APK"
+
+      - name: Validate APK packaging and signature
+        run: python3 tools/apk_check.py --any-signer android/build/outputs/apk/foss/release/*.apk
 
       - name: Upload NexCut APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
