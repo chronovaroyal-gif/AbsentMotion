@@ -1,0 +1,1 @@
+The Android Gradle plugin is now resolved from the shared KinetiFrame build-logic classpath, avoiding a duplicate plugin-version declaration in the host build.
