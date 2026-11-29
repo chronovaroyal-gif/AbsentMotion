@@ -152,61 +152,22 @@ internal fun scrubReport(text: String, home: String? = System.getProperty("user.
 internal fun reportDetails(context: Context, summary: String): String {
     val system = if (PlatformFeatures.desktop) "${System.getProperty("os.name")} ${System.getProperty("os.version")} (${System.getProperty("os.arch")})"
         else "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}"
-    return scrubReport("AbsentMotion ${versionName(context)}\n$system\n\n$summary")
+    return scrubReport("NexCut ${versionName(context)}\n$system\n\n$summary")
 }
 
-@Suppress("DEPRECATION")
 @Composable
 internal fun ReportDialog(summary: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val opener = LocalUriHandler.current
     val details = remember(summary) { reportDetails(context, summary) }
-    val found = rememberReportLinks()
     LaunchedEffect(details) { clipboard.setText(AnnotatedString(details)) }
-    if (adaptiveWindowIsWide()) {
-        Dialog(onDismiss, sheetDialogProperties()) {
-            AdaptiveWindow(1000.dp, 400.dp) {
-                Column(Modifier.fillMaxSize().background(Am.Card).padding(24.dp)) {
-                    Text(stringResource(R.string.report_title), color = Am.Navy, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Row(Modifier.weight(1f).fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                            Text(stringResource(R.string.report_copied), color = Am.Navy, fontSize = 14.sp, lineHeight = 19.sp)
-                        }
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ReportLinkButton(stringResource(R.string.report_github)) { runCatching { opener.openUri(found.issues) } }
-                            ReportLinkButton(stringResource(R.string.report_discord)) { runCatching { opener.openUri(found.discord) } }
-                            ReportLinkButton(stringResource(R.string.report_form)) { runCatching { opener.openUri(found.form) } }
-                        }
-                    }
-                    DialogPill(stringResource(R.string.action_close), Modifier.align(Alignment.End), onClick = onDismiss)
-                }
-            }
-        }
-        return
-    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.report_title), color = Am.Navy) },
-        text = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.report_copied), color = Am.Navy, fontSize = 14.sp, lineHeight = 19.sp)
-                ReportLinkButton(stringResource(R.string.report_github)) { runCatching { opener.openUri(found.issues) } }
-                ReportLinkButton(stringResource(R.string.report_discord)) { runCatching { opener.openUri(found.discord) } }
-                ReportLinkButton(stringResource(R.string.report_form)) { runCatching { opener.openUri(found.form) } }
-            }
-        },
+        text = { Text(stringResource(R.string.report_copied), color = Am.Navy, fontSize = 14.sp, lineHeight = 19.sp) },
         confirmButton = { DialogPill(stringResource(R.string.action_close), onClick = onDismiss) },
         containerColor = Am.Card,
     )
-}
-
-@Composable
-private fun ReportLinkButton(label: String, onClick: () -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp)).background(Am.Navy).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, color = Am.OnNavy, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
 }
 
 @Composable
