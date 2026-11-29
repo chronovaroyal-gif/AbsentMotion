@@ -445,6 +445,7 @@ class MainActivity : ComponentActivity() {
                         if (Tutorial.running || Tutorial.offerDismissed || settings.tutorialAsk != Tutorial.ASK) {
                             SharedMediaDialog(sharedMedia, store, projectsChanged, { openShared(null) }, ::openShared) { sharedMedia = emptyList() }
                         }
+                    }
                 }
                 app.absentmotion.ui.tutorial.TutorialHost(
                     open, store, settings,
