@@ -47,7 +47,7 @@ class OpenExport(val fd: FileDescriptor, private val close: () -> Unit, private 
     }
 }
 
-const val AppFolder = "AbsentMotion"
+const val AppFolder = "NexCut"
 
 const val MinFreeBytes = 32L shl 20
 
