@@ -298,24 +298,15 @@ private fun Tile(section: SettingsSection, modifier: Modifier, onClick: () -> Un
 
 @Composable
 private fun SupportCard(onCrashLogs: () -> Unit) {
-    val links = LocalUriHandler.current
-    val found = rememberReportLinks()
-    val rows = listOf(
-        Triple("flag", R.string.settings_report_issue, Color(0xFFE5484D)) to { runCatching { links.openUri(found.form) }; Unit },
-        Triple("bulb", R.string.settings_suggest_feature, Color(0xFFE0A100)) to { runCatching { links.openUri(found.feature) }; Unit },
-        Triple("chat", R.string.join_discord, Color(0xFF5865F2)) to { runCatching { links.openUri(found.discord) }; Unit },
-        Triple("alert", R.string.crash_logs, Color(0xFF8A8F98)) to onCrashLogs,
-    )
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Am.Card)) {
-        rows.forEachIndexed { i, (row, action) ->
-            val (name, label, tint) = row
-            if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 66.dp, end = 16.dp).height(1.dp).background(Am.HomeLine))
-            Row(Modifier.fillMaxWidth().clickable(onClick = action).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Badge(name, tint, 36)
-                Spacer(Modifier.width(14.dp))
-                Text(stringResource(label), Modifier.weight(1f), color = Am.HomeInk, fontSize = 15.sp)
-                Icon(icon("chev"), null, Modifier.size(18.dp), tint = Am.HomeMid)
-            }
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onCrashLogs).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Badge("alert", Color(0xFF8A8F98), 36)
+            Spacer(Modifier.width(14.dp))
+            Text(stringResource(R.string.crash_logs), Modifier.weight(1f), color = Am.HomeInk, fontSize = 15.sp)
+            Icon(icon("chev"), null, Modifier.size(18.dp), tint = Am.HomeMid)
         }
     }
 }
