@@ -8,7 +8,7 @@ android {
     namespace = "com.donnclab.kinetiframe"
     sourceSets {
         getByName("main") {
-            java.srcDir("../third_party/KinetiFrame/app/src/main/java")
+            kotlin.directories += "../third_party/KinetiFrame/app/src/main/java"
             res.srcDir("../third_party/KinetiFrame/app/src/main/res")
             assets.srcDir("../third_party/KinetiFrame/app/src/main/assets")
         }
