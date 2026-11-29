@@ -118,7 +118,6 @@ android {
     sourceSets {
         named("main") {
             kotlin.directories += "../shared/kotlin"
-            kotlin.directories += "../third_party/KinetiFrame/app/src/main/java"
             res.directories += "../shared/res"
         }
         named("compat") {
@@ -222,7 +221,7 @@ dependencies {
     implementation(project(":studio"))
     implementation(project(":presentation"))
     implementation(project(":designsystem"))
-    implementation(project(":kinetiframeAppResources"))
+    implementation(project(":kinetiframeHost"))
 
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.ui:ui")
