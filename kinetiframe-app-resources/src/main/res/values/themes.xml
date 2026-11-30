@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Static NexCut splash: deliberately does not use KinetiFrame's animated bouncing-ball mark. -->
+    <style name="Theme.NexCut.AnimationStarting" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">#F5F0FF</item>
+        <item name="windowSplashScreenIconBackgroundColor">#FFFFFF</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.KinetiFrame</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>
