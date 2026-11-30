@@ -188,23 +188,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                         rendered, 0, 0, rendered.width, rendered.height,
                         Matrix().apply { postRotate(pageRotation.toFloat()) }, true,
                     ).also { rendered.recycle() }
-                    if (appliedAnnotation.isBlank()) rotated else Bitmap.createBitmap(
-                        rotated.width, rotated.height, Bitmap.Config.ARGB_8888,
-                    ).also { annotated ->
-                        val canvas = AndroidCanvas(annotated)
-                        canvas.drawBitmap(rotated, 0f, 0f, null)
-                        val textSize = (rotated.width / 28f).coerceIn(18f, 72f)
-                        val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 220 }
-                        val foreground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                            color = Color.BLACK
-                            this.textSize = textSize
-                            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-                        }
-                        val baseline = rotated.height - textSize * 0.65f
-                        canvas.drawRect(0f, baseline - textSize * 1.25f, rotated.width.toFloat(), rotated.height.toFloat(), background)
-                        canvas.drawText(appliedAnnotation.take(120), 18f, baseline, foreground)
-                        rotated.recycle()
-                    }
+                    if (appliedAnnotation.isBlank()) rotated else annotatePdfPage(rotated, appliedAnnotation).also { rotated.recycle() }
                 } finally { page.close() }
             } catch (failure: Throwable) {
                 error = failure.message ?: "Не удалось отобразить страницу"
@@ -454,19 +438,7 @@ private fun exportWholePdf(
                     }
                     val annotation = pageAnnotations[sourceIndex].orEmpty()
                     if (annotation.isNotBlank()) {
-                        val annotated = Bitmap.createBitmap(pageBitmap.width, pageBitmap.height, Bitmap.Config.ARGB_8888)
-                        val canvas = AndroidCanvas(annotated)
-                        canvas.drawBitmap(pageBitmap, 0f, 0f, null)
-                        val textSize = (pageBitmap.width / 28f).coerceIn(18f, 72f)
-                        val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 220 }
-                        val foreground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                            color = Color.BLACK
-                            this.textSize = textSize
-                            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-                        }
-                        val baseline = pageBitmap.height - textSize * 0.65f
-                        canvas.drawRect(0f, baseline - textSize * 1.25f, pageBitmap.width.toFloat(), pageBitmap.height.toFloat(), background)
-                        canvas.drawText(annotation.take(120), 18f, baseline, foreground)
+                        val annotated = annotatePdfPage(pageBitmap, annotation)
                         pageBitmap.recycle()
                         pageBitmap = annotated
                     }
@@ -486,4 +458,42 @@ private fun exportWholePdf(
     } finally {
         pdf.close()
     }
+}
+
+
+private fun annotatePdfPage(source: Bitmap, text: String): Bitmap {
+    val result = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+    val canvas = AndroidCanvas(result)
+    canvas.drawBitmap(source, 0f, 0f, null)
+    val textSize = (source.width / 28f).coerceIn(18f, 72f)
+    val foreground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.BLACK
+        this.textSize = textSize
+        typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+    }
+    val maxWidth = (source.width - 36f).coerceAtLeast(1f)
+    var remaining = text.trim().take(120)
+    val lines = mutableListOf<String>()
+    while (remaining.isNotEmpty() && lines.size < 3) {
+        val count = foreground.breakText(remaining, true, maxWidth, null).coerceAtLeast(1)
+        var cut = count
+        if (count < remaining.length) {
+            val space = remaining.lastIndexOf(' ', count)
+            if (space > 0) cut = space
+        }
+        lines += remaining.substring(0, cut).trim()
+        remaining = remaining.substring(cut).trimStart()
+    }
+    if (remaining.isNotEmpty() && lines.isNotEmpty()) {
+        var last = lines.last() + "…"
+        while (last.isNotEmpty() && foreground.measureText(last) > maxWidth) last = last.dropLast(2) + "…"
+        lines[lines.lastIndex] = last
+    }
+    val lineHeight = textSize * 1.2f
+    val baseline = source.height - 10f - (lines.size - 1).coerceAtLeast(0) * lineHeight
+    val top = (baseline - textSize - 8f).coerceAtLeast(0f)
+    val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 220 }
+    canvas.drawRect(0f, top, source.width.toFloat(), source.height.toFloat(), background)
+    lines.forEachIndexed { index, line -> canvas.drawText(line, 18f, baseline + index * lineHeight, foreground) }
+    return result
 }
