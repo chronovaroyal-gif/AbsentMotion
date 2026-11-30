@@ -200,8 +200,8 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                         Button(onClick = { filterMode = index }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (filterMode == index) Am.Navy else Am.Card, contentColor = if (filterMode == index) Am.OnNavy else Am.HomeInk)) { Text(label, fontSize = 11.sp) }
                     }
                 }
+                Button(onClick = { brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0; cropMode = 0; flipHorizontal = false; flipVertical = false; filterMode = 0 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить настройки") }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0; cropMode = 0; flipHorizontal = false; flipVertical = false; filterMode = 0 }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить") }
                     Button(
                         onClick = {
                             val image = preview ?: return@Button
