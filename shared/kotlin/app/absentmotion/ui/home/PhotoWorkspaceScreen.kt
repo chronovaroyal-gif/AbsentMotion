@@ -67,6 +67,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
     var rotation by remember { mutableStateOf(0) }
     var cropMode by remember { mutableIntStateOf(0) }
     var flipHorizontal by remember { mutableStateOf(false) }
+    var flipVertical by remember { mutableStateOf(false) }
     var filterMode by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
     var pendingJpeg by remember { mutableStateOf<ByteArray?>(null) }
@@ -86,6 +87,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                     rotation = 0
                     cropMode = 0
                     flipHorizontal = false
+                    flipVertical = false
                     filterMode = 0
                     message = "Изображение загружено"
                     runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -112,11 +114,11 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
             pendingJpeg = null
         }
     }
-    val preview by produceState<Bitmap?>(null, source, brightness, contrast, saturation, rotation, cropMode, flipHorizontal, filterMode) {
+    val preview by produceState<Bitmap?>(null, source, brightness, contrast, saturation, rotation, cropMode, flipHorizontal, flipVertical, filterMode) {
         value = null
         val input = source ?: return@produceState
         value = withContext(Dispatchers.Default) {
-            renderPhoto(input, brightness, contrast, saturation, rotation, cropMode, flipHorizontal, filterMode)
+            renderPhoto(input, brightness, contrast, saturation, rotation, cropMode, flipHorizontal, flipVertical, filterMode)
         }
     }
     DisposableEffect(preview) {
@@ -159,6 +161,18 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                     Button(onClick = { rotation = (rotation + 90) % 360 }, modifier = Modifier.weight(1f)) { Text("Повернуть 90°") }
                     Button(onClick = { flipHorizontal = !flipHorizontal }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (flipHorizontal) Am.Navy else Am.Card, contentColor = if (flipHorizontal) Am.OnNavy else Am.HomeInk)) { Text("Отразить") }
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { flipVertical = !flipVertical },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (flipVertical) Am.Navy else Am.Card, contentColor = if (flipVertical) Am.OnNavy else Am.HomeInk),
+                    ) { Text("Отразить по вертикали") }
+                    Button(
+                        onClick = { flipHorizontal = !flipHorizontal },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (flipHorizontal) Am.Navy else Am.Card, contentColor = if (flipHorizontal) Am.OnNavy else Am.HomeInk),
+                    ) { Text("По горизонтали") }
+                }
                 Text("ФОРМАТ КАДРИРОВАНИЯ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("Исходный", "1:1", "4:3", "16:9").forEachIndexed { index, label ->
@@ -172,7 +186,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0; cropMode = 0; flipHorizontal = false; filterMode = 0 }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить") }
+                    Button(onClick = { brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0; cropMode = 0; flipHorizontal = false; flipVertical = false; filterMode = 0 }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить") }
                     Button(
                         onClick = {
                             val image = preview ?: return@Button
@@ -272,6 +286,7 @@ private fun renderPhoto(
     rotation: Int,
     cropMode: Int,
     flipHorizontal: Boolean,
+    flipVertical: Boolean,
     filterMode: Int,
 ): Bitmap {
     val targetRatio = when (cropMode) { 1 -> 1f; 2 -> 4f / 3f; 3 -> 16f / 9f; else -> 0f }
@@ -307,11 +322,11 @@ private fun renderPhoto(
     }
     AndroidCanvas(adjusted).drawBitmap(crop, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(matrix) })
     if (crop !== source) crop.recycle()
-    val transformed = if (rotation == 0 && !flipHorizontal) adjusted else Bitmap.createBitmap(
+    val transformed = if (rotation == 0 && !flipHorizontal && !flipVertical) adjusted else Bitmap.createBitmap(
         adjusted, 0, 0, adjusted.width, adjusted.height,
         Matrix().apply {
             postRotate(rotation.toFloat(), adjusted.width / 2f, adjusted.height / 2f)
-            if (flipHorizontal) postScale(-1f, 1f, adjusted.width / 2f, adjusted.height / 2f)
+            if (flipHorizontal || flipVertical) postScale(if (flipHorizontal) -1f else 1f, if (flipVertical) -1f else 1f, adjusted.width / 2f, adjusted.height / 2f)
         }, true,
     ).also { adjusted.recycle() }
     return transformed
