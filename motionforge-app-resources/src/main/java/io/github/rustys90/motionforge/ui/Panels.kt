@@ -175,9 +175,7 @@ fun PropertyPanel(editor: EditorState) {
             NumberField(
                 "Начало (с)", layer.inPointMs / 1000f,
                 { s ->
-                    editor.pushUndo()
-                    layer.inPointMs = (s * 1000).toLong().coerceIn(0L, layer.outPointMs - 100L)
-                    editor.reflow(layer.id)
+                    editor.setLayerInPoint(layer.id, (s * 1000).toLong())
                 },
                 Modifier.weight(1f)
             )
@@ -185,10 +183,7 @@ fun PropertyPanel(editor: EditorState) {
             NumberField(
                 "Конец (с)", layer.outPointMs / 1000f,
                 { s ->
-                    editor.pushUndo()
-                    layer.outPointMs = (s * 1000).toLong()
-                        .coerceIn(layer.inPointMs + 100L, editor.project.comp.durationMs)
-                    editor.reflow(layer.id)
+                    editor.setLayerOutPoint(layer.id, (s * 1000).toLong())
                 },
                 Modifier.weight(1f)
             )
