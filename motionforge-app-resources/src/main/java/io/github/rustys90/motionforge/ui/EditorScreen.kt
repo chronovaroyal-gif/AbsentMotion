@@ -3,6 +3,7 @@ package io.github.rustys90.motionforge.ui
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.ClipData
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.foundation.background
@@ -48,8 +49,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.absentmotion.ui.home.createNexCutShareUri
-import app.absentmotion.ui.home.handoffToNexCut
 import io.github.rustys90.motionforge.export.GifExporter
 import io.github.rustys90.motionforge.export.Mp4Exporter
 import io.github.rustys90.motionforge.model.AnimProperty
@@ -516,4 +515,27 @@ private fun shareFile(context: Context, file: File) {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(Intent.createChooser(intent, "Поделиться экспортом"))
+}
+
+
+private fun createNexCutShareUri(context: Context, fileName: String, write: (File) -> Unit): Uri {
+    val directory = context.getExternalFilesDir(null)
+        ?: throw IllegalStateException("Нет доступной папки для передачи файла")
+    val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    val output = File(directory, "share-${System.currentTimeMillis()}-$safeName")
+    write(output)
+    require(output.isFile && output.length() > 0L) { "Не удалось подготовить файл для передачи" }
+    return androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", output)
+}
+
+private fun handoffToNexCut(context: Context, uri: Uri, mimeType: String) {
+    val intent = Intent().apply {
+        setClassName(context, "app.absentmotion.ImportActivity")
+        action = Intent.ACTION_SEND
+        type = mimeType
+        putExtra(Intent.EXTRA_STREAM, uri)
+        clipData = ClipData.newUri(context.contentResolver, "NexCut media", uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(intent)
 }
