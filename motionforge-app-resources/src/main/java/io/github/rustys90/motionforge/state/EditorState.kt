@@ -317,8 +317,8 @@ class EditorState(private val context: Context, val media: MediaFiles) {
             .takeIf { it.isNotBlank() }
             ?: return false.also { toast("Введите название проекта") }
         val target = projectFile(safe) ?: return false
-        val temporary = File(projectDir, ".$safe.\${java.util.UUID.randomUUID()}.tmp")
-        val backup = File(projectDir, ".$safe.\${java.util.UUID.randomUUID()}.bak")
+        val temporary = File(projectDir, ".$safe.${java.util.UUID.randomUUID()}.tmp")
+        val backup = File(projectDir, ".$safe.${java.util.UUID.randomUUID()}.bak")
         return try {
             val serialized = io.github.rustys90.motionforge.model.JsonIO.projectToString(project)
             temporary.writeText(serialized)
@@ -339,7 +339,7 @@ class EditorState(private val context: Context, val media: MediaFiles) {
         } catch (e: Exception) {
             temporary.delete()
             if (backup.exists() && !target.exists()) backup.renameTo(target)
-            toast("Не удалось сохранить: \${e.message}")
+            toast("Не удалось сохранить: ${e.message}")
             false
         } finally {
             temporary.delete()
