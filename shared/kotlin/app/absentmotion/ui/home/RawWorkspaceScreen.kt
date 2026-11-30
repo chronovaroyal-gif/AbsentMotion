@@ -18,7 +18,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -187,7 +190,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                 }
             }
             info?.let { data ->
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 132.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(sourceName ?: "RAW-файл", color = Am.HomeInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Text("ПАРАМЕТРЫ СЪЁМКИ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text("Камера: ${data.camera} · Объектив: ${data.lens}", color = Am.HomeInk, fontSize = 12.sp)
@@ -196,7 +199,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     data.warning?.let { Text(it, color = Am.HomeMid, fontSize = 11.sp) }
                 }
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 190.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text("Экспозиция: ${"%.1f".format(exposure)} EV", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = exposure, onValueChange = { exposure = it }, valueRange = -2f..2f)
                 Text("Контраст: ${(contrast * 100).toInt()}%", color = Am.HomeInk, fontSize = 13.sp)
