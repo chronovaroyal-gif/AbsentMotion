@@ -26,3 +26,13 @@ internal fun createNexCutShareUri(context: Context, fileName: String, write: (Fi
     require(output.isFile && output.length() > 0L) { "Не удалось подготовить файл для передачи" }
     return FileProvider.getUriForFile(context, "${context.packageName}.files", output)
 }
+internal fun handoffToNexCutGraphics(context: Context, uri: Uri, mimeType: String) {
+    val intent = Intent(context, io.github.rustys90.motionforge.MainActivity::class.java).apply {
+        action = Intent.ACTION_SEND
+        type = mimeType
+        putExtra(Intent.EXTRA_STREAM, uri)
+        clipData = ClipData.newUri(context.contentResolver, "NexCut media", uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(intent)
+}
