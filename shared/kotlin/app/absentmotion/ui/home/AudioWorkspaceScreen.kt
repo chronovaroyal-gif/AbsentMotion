@@ -126,6 +126,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var failure by remember { mutableStateOf<String?>(null) }
     var trimStart by remember { mutableIntStateOf(0) }
     var trimEnd by remember { mutableIntStateOf(0) }
+    var pendingProjectTrimStart by remember { mutableIntStateOf(-1) }
+    var pendingProjectTrimEnd by remember { mutableIntStateOf(-1) }
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var recordingFile by remember { mutableStateOf<File?>(null) }
@@ -271,9 +273,12 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 val loadedFadeOuts = mutableListOf<Int>()
                 var skipped = 0
                 for (i in 0 until entries.length()) {
-                    val item = entries.optJSONObject(i) ?: run { skipped++; continue }
-                    val uriText = item.optString("uri").takeIf { it.isNotBlank() } ?: run { skipped++; continue }
-                    val uri = runCatching { Uri.parse(uriText) }.getOrNull() ?: run { skipped++; continue }
+                    val item = entries.optJSONObject(i)
+                    if (item == null) { skipped++; continue }
+                    val uriText = item.optString("uri")
+                    if (uriText.isBlank()) { skipped++; continue }
+                    val uri = runCatching { Uri.parse(uriText) }.getOrNull()
+                    if (uri == null) { skipped++; continue }
                     val readable = runCatching { context.contentResolver.openInputStream(uri)?.use { true } ?: false }.getOrDefault(false)
                     if (!readable) { skipped++; continue }
                     runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -305,8 +310,10 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 soloTrackIndex = project.optInt("soloTrack", -1).takeIf { it in tracks.indices } ?: -1
                 volume = project.optDouble("volume", 1.0).toFloat().coerceIn(0f, 1f)
                 playbackSpeed = project.optDouble("playbackSpeed", 1.0).toFloat().coerceIn(0.5f, 2f)
-                trimStart = project.optInt("trimStart", 0).coerceAtLeast(0)
-                trimEnd = project.optInt("trimEnd", 0).coerceAtLeast(0)
+                pendingProjectTrimStart = project.optInt("trimStart", -1).coerceAtLeast(-1)
+                pendingProjectTrimEnd = project.optInt("trimEnd", -1).coerceAtLeast(-1)
+                trimStart = pendingProjectTrimStart.coerceAtLeast(0)
+                trimEnd = pendingProjectTrimEnd.coerceAtLeast(0)
                 loopTrim = project.optBoolean("loopTrim", false)
                 duration = 0; position = 0
                 title = if (tracks.isEmpty()) "Аудиофайл не выбран" else audioDisplayName(context, tracks[selected], selected + 1)
@@ -362,8 +369,19 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             player.setDataSource(context, tracks[selected])
             player.setOnPreparedListener {
                 duration = it.duration.coerceAtLeast(0)
-                trimStart = 0
-                trimEnd = it.duration.coerceAtLeast(0)
+                val loadedStart = pendingProjectTrimStart
+                val loadedEnd = pendingProjectTrimEnd
+                if (loadedStart >= 0 && loadedEnd >= 0) {
+                    val safeStart = loadedStart.coerceIn(0, duration)
+                    val safeEnd = loadedEnd.coerceIn(safeStart, duration)
+                    if (safeEnd - safeStart >= 250) { trimStart = safeStart; trimEnd = safeEnd }
+                    else { trimStart = 0; trimEnd = duration }
+                    pendingProjectTrimStart = -1
+                    pendingProjectTrimEnd = -1
+                } else {
+                    trimStart = 0
+                    trimEnd = duration
+                }
                 exportStatus = null
                 prepared = true
                 it.setVolume(volume, volume)
