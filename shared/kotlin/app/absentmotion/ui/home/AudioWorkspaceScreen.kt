@@ -76,6 +76,8 @@ import app.absentmotion.model.Layer
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
 import kotlinx.coroutines.delay
+import org.json.JSONArray
+import org.json.JSONObject
 
 @Composable
 internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
@@ -216,6 +218,104 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             }
         }
     }
+    var projectStatus by remember { mutableStateOf<String?>(null) }
+    val saveProjectPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { target ->
+        if (target != null) {
+            projectStatus = runCatching {
+                val entries = JSONArray()
+                tracks.forEachIndexed { index, uri ->
+                    entries.put(JSONObject()
+                        .put("uri", uri.toString())
+                        .put("gain", trackGains.getOrElse(index) { 1f }.coerceIn(0f, 1f).toDouble())
+                        .put("muted", trackMuted.getOrElse(index) { false })
+                        .put("offsetMs", trackOffsetsMs.getOrElse(index) { 0 }.coerceIn(0, 60_000))
+                        .put("fadeInMs", trackFadeInMs.getOrElse(index) { 0 }.coerceIn(0, 5_000))
+                        .put("fadeOutMs", trackFadeOutMs.getOrElse(index) { 0 }.coerceIn(0, 5_000)))
+                }
+                val project = JSONObject()
+                    .put("format", "nexcut-audio-project")
+                    .put("version", 1)
+                    .put("tracks", entries)
+                    .put("selected", selected.coerceIn(0, (tracks.size - 1).coerceAtLeast(0)))
+                    .put("masterVolume", mixMasterVolume.coerceIn(0f, 1f).toDouble())
+                    .put("sampleRate", mixSampleRate)
+                    .put("bitDepth", mixBitDepth)
+                    .put("channels", mixChannels)
+                    .put("soloTrack", soloTrackIndex)
+                    .put("volume", volume.coerceIn(0f, 1f).toDouble())
+                    .put("playbackSpeed", playbackSpeed.coerceIn(0.5f, 2f).toDouble())
+                    .put("trimStart", trimStart.coerceAtLeast(0))
+                    .put("trimEnd", trimEnd.coerceAtLeast(0))
+                    .put("loopTrim", loopTrim)
+                context.contentResolver.openOutputStream(target, "wt")?.bufferedWriter(Charsets.UTF_8)?.use { it.write(project.toString(2)) }
+                    ?: error("Не удалось открыть файл для записи")
+                "Аудиопроект сохранён (${tracks.size} дорожек)"
+            }.getOrElse { "Не удалось сохранить проект: ${it.message ?: "ошибка файла"}" }
+        }
+    }
+    val openProjectPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { target ->
+        if (target != null) {
+            projectStatus = runCatching {
+                val raw = context.contentResolver.openInputStream(target)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: error("Не удалось прочитать файл проекта")
+                val project = JSONObject(raw)
+                require(project.optString("format") == "nexcut-audio-project") { "Это не проект NexCut Audio" }
+                require(project.optInt("version", 0) == 1) { "Версия проекта не поддерживается" }
+                val entries = project.optJSONArray("tracks") ?: JSONArray()
+                require(entries.length() <= 64) { "В проекте больше 64 дорожек" }
+                val loadedUris = mutableListOf<Uri>()
+                val loadedGains = mutableListOf<Float>()
+                val loadedMuted = mutableListOf<Boolean>()
+                val loadedOffsets = mutableListOf<Int>()
+                val loadedFadeIns = mutableListOf<Int>()
+                val loadedFadeOuts = mutableListOf<Int>()
+                var skipped = 0
+                for (i in 0 until entries.length()) {
+                    val item = entries.optJSONObject(i) ?: run { skipped++; continue }
+                    val uriText = item.optString("uri").takeIf { it.isNotBlank() } ?: run { skipped++; continue }
+                    val uri = runCatching { Uri.parse(uriText) }.getOrNull() ?: run { skipped++; continue }
+                    val readable = runCatching { context.contentResolver.openInputStream(uri)?.use { true } ?: false }.getOrDefault(false)
+                    if (!readable) { skipped++; continue }
+                    runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                    loadedUris += uri
+                    loadedGains += item.optDouble("gain", 1.0).toFloat().coerceIn(0f, 1f)
+                    loadedMuted += item.optBoolean("muted", false)
+                    loadedOffsets += item.optInt("offsetMs", 0).coerceIn(0, 60_000)
+                    loadedFadeIns += item.optInt("fadeInMs", 0).coerceIn(0, 5_000)
+                    loadedFadeOuts += item.optInt("fadeOutMs", 0).coerceIn(0, 5_000)
+                }
+                mixExportJob?.cancel()
+                mixGeneration += 1
+                mixPlayers.forEach { runCatching { it.stop() }; runCatching { it.release() } }
+                mixPlayers.clear()
+                mixPreparing = false; mixPlaying = false; mixPreparedCount = 0; mixCompletedCount = 0
+                runCatching { player.reset() }
+                prepared = false; playing = false; previewingTrim = false
+                tracks.clear(); tracks.addAll(loadedUris)
+                trackGains.clear(); trackGains.addAll(loadedGains)
+                trackMuted.clear(); trackMuted.addAll(loadedMuted)
+                trackOffsetsMs.clear(); trackOffsetsMs.addAll(loadedOffsets)
+                trackFadeInMs.clear(); trackFadeInMs.addAll(loadedFadeIns)
+                trackFadeOutMs.clear(); trackFadeOutMs.addAll(loadedFadeOuts)
+                selected = project.optInt("selected", 0).coerceIn(0, (tracks.size - 1).coerceAtLeast(0))
+                mixMasterVolume = project.optDouble("masterVolume", 1.0).toFloat().coerceIn(0f, 1f)
+                mixSampleRate = if (project.optInt("sampleRate", 48_000) == 44_100) 44_100 else 48_000
+                mixBitDepth = if (project.optInt("bitDepth", 16) == 24) 24 else 16
+                mixChannels = if (project.optInt("channels", 2) == 1) 1 else 2
+                soloTrackIndex = project.optInt("soloTrack", -1).takeIf { it in tracks.indices } ?: -1
+                volume = project.optDouble("volume", 1.0).toFloat().coerceIn(0f, 1f)
+                playbackSpeed = project.optDouble("playbackSpeed", 1.0).toFloat().coerceIn(0.5f, 2f)
+                trimStart = project.optInt("trimStart", 0).coerceAtLeast(0)
+                trimEnd = project.optInt("trimEnd", 0).coerceAtLeast(0)
+                loopTrim = project.optBoolean("loopTrim", false)
+                duration = 0; position = 0
+                title = if (tracks.isEmpty()) "Аудиофайл не выбран" else audioDisplayName(context, tracks[selected], selected + 1)
+                if (skipped == 0) "Аудиопроект открыт: ${tracks.size} дорожек"
+                else "Проект открыт: ${tracks.size} дорожек, пропущено недоступных файлов: $skipped"
+            }.getOrElse { "Не удалось открыть проект: ${it.message ?: "неверный файл"}" }
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
         if (files.isNotEmpty()) {
             val existing = tracks.toSet()
@@ -230,8 +330,11 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             trackOffsetsMs.addAll(List(added.size) { 0 })
             trackFadeInMs.addAll(List(added.size) { 0 })
             trackFadeOutMs.addAll(List(added.size) { 0 })
-            if (uniqueFiles.size > added.size) {
-                mixStatus = if (availableSlots == 0) "Достигнут лимит: 64 дорожки" else "Добавлено ${added.size} дорожек; лимит — 64"
+            mixStatus = when {
+                uniqueFiles.size > added.size && availableSlots == 0 -> "Достигнут лимит: 64 дорожки"
+                uniqueFiles.size > added.size -> "Добавлено ${added.size} дорожек; лимит — 64"
+                added.isEmpty() -> "Выбранные файлы уже есть в списке"
+                else -> "Добавлено дорожек: ${added.size}"
             }
         }
     }
@@ -329,7 +432,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             recorder = null
                             recording = false
                             recordPaused = false
-                            if (file != null && file.exists() && file.length() > 0L) {
+                            if (file != null && file.exists() && file.length() > 0L && tracks.size < 64) {
                                 tracks.add(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
                                 trackGains.add(1f)
                                 trackMuted.add(false)
@@ -338,6 +441,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 trackFadeOutMs.add(0)
                                 selected = tracks.lastIndex
                                 recordStatus = "Запись добавлена в список аудио"
+                            } else if (file != null && file.exists() && file.length() > 0L) {
+                                recordStatus = "Запись сохранена, но список уже содержит 64 дорожки"
                             } else {
                                 recordStatus = "Запись не содержит данных"
                             }
@@ -358,6 +463,12 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             Button(onClick = { picker.launch(arrayOf("audio/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Добавить") }
         }
         recordStatus?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), color = Am.HomeMid, fontSize = 12.sp) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { openProjectPicker.launch(arrayOf("application/json", "text/json", "*/*")) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Открыть проект") }
+            Button(onClick = { saveProjectPicker.launch("NexCut-Audio.ncaudio.json") }, enabled = tracks.isNotEmpty() && !mixExporting, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Сохранить проект") }
+        }
+        projectStatus?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp), color = Am.HomeMid, fontSize = 12.sp) }
+
         if (recording) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
                 Button(
