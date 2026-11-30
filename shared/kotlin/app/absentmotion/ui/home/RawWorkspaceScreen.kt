@@ -230,6 +230,8 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                         rendered.recycle()
                     }
                 }, enabled = info?.bitmap != null) { Text("Экспорт JPEG") }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 Button(
                     onClick = {
                         val bitmap = info?.bitmap ?: return@Button
