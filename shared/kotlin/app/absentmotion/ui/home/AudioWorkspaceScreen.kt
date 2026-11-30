@@ -18,6 +18,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -311,7 +313,19 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     if (peaks == null || peaks.data.isEmpty()) {
                         Text(if (prepared) "Анализ волновой формы…" else "Подготовка аудио…", color = Am.HomeMid, fontSize = 12.sp)
                     } else {
-                        Canvas(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 10.dp)) {
+                        Canvas(
+                            Modifier.fillMaxSize()
+                                .pointerInput(duration, prepared) {
+                                    detectTapGestures { tap ->
+                                        if (prepared && duration > 0 && size.width > 0) {
+                                            val target = (tap.x / size.width * duration).toInt().coerceIn(0, duration)
+                                            position = target
+                                            player.seekTo(target)
+                                        }
+                                    }
+                                }
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                        ) {
                             val centre = size.height / 2f
                             val step = 3.dp.toPx()
                             val count = (size.width / step).toInt().coerceAtLeast(1)
@@ -324,8 +338,12 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 drawLine(Am.HomeAccent, Offset(x, centre - half), Offset(x, centre + half), strokeWidth = step * 0.62f)
                             }
                             if (duration > 0) {
+                                val startX = size.width * trimStart.toFloat() / duration
+                                val endX = size.width * trimEnd.toFloat() / duration
+                                drawLine(Am.HomeAccent.copy(alpha = 0.8f), Offset(startX, 0f), Offset(startX, size.height), strokeWidth = 2.dp.toPx())
+                                drawLine(Am.HomeAccent.copy(alpha = 0.8f), Offset(endX, 0f), Offset(endX, size.height), strokeWidth = 2.dp.toPx())
                                 val x = size.width * position.toFloat() / duration
-                                drawLine(Color.White.copy(alpha = 0.85f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+                                drawLine(Color.White.copy(alpha = 0.9f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
                             }
                         }
                     }
@@ -459,6 +477,39 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Slider(value = trimStart.toFloat().coerceIn(0f, trimEnd.coerceAtLeast(1).toFloat()), onValueChange = { trimStart = it.toInt().coerceAtMost((trimEnd - 250).coerceAtLeast(0)) }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = prepared && duration > 0)
                 Text("Конец: ${time(trimEnd)}", color = Am.HomeInk, fontSize = 12.sp)
                 Slider(value = trimEnd.toFloat().coerceIn(trimStart.toFloat(), duration.coerceAtLeast(1).toFloat()), onValueChange = { trimEnd = it.toInt().coerceAtLeast(trimStart + 250).coerceAtMost(duration) }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = prepared && duration > 0)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            if (prepared) {
+                                trimStart = position.coerceIn(0, (trimEnd - 250).coerceAtLeast(0))
+                                previewingTrim = false
+                            }
+                        },
+                        enabled = prepared && duration >= 250 && position < trimEnd,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Начало здесь") }
+                    Button(
+                        onClick = {
+                            if (prepared) {
+                                trimEnd = position.coerceIn((trimStart + 250).coerceAtMost(duration), duration)
+                                previewingTrim = false
+                            }
+                        },
+                        enabled = prepared && duration >= 250 && position > trimStart,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Конец здесь") }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(
+                        onClick = {
+                            trimStart = 0
+                            trimEnd = duration
+                            previewingTrim = false
+                            exportStatus = "Диапазон обрезки сброшен"
+                        },
+                        enabled = prepared && (trimStart != 0 || trimEnd != duration),
+                    ) { Text("Сбросить границы") }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
