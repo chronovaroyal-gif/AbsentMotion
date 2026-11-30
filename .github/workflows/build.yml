@@ -65,6 +65,28 @@ jobs:
         run: ./gradlew :app:assembleFossRelease --no-daemon
       - name: Check unsigned APK packaging
         run: python3 tools/apk_check.py --unsigned android/build/outputs/apk/foss/release/*.apk
+      - name: Sign an installable test APK
+        run: |
+          set -euo pipefail
+          mkdir -p android/build/installable
+          keytool -genkeypair -noprompt -v \
+            -keystore "$RUNNER_TEMP/nexcut-debug.keystore" \
+            -storepass android -keypass android -alias nexcut-debug \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=NexCut Debug,O=NexCut,C=US"
+          APK="$(find android/build/outputs/apk/foss/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/nexcut-debug.keystore" \
+            --ks-key-alias nexcut-debug \
+            --ks-pass pass:android --key-pass pass:android \
+            --out android/build/installable/NexCut-foss-arm64.apk "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs android/build/installable/NexCut-foss-arm64.apk
+          sha256sum android/build/installable/NexCut-foss-arm64.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nexcut-foss-installable-apk
+          path: android/build/installable/NexCut-foss-arm64.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: foss-apk
