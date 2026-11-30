@@ -5,6 +5,7 @@ import android.graphics.BlendMode as GfxBlendMode
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import io.github.rustys90.motionforge.model.AnimProperty
@@ -100,6 +101,15 @@ object CompRenderer {
                 when (layer.shapeKind) {
                     ShapeKind.RECTANGLE -> canvas.drawRect(rect, paint)
                     ShapeKind.ELLIPSE -> canvas.drawOval(rect, paint)
+                    ShapeKind.PATH -> {
+                        val vector = parseVectorPath(layer.pathData)
+                        val transform = Matrix().apply {
+                            setScale(k, k)
+                            postTranslate(-w / 2f, -h / 2f)
+                        }
+                        vector.transform(transform)
+                        canvas.drawPath(vector, paint)
+                    }
                 }
             }
             LayerType.IMAGE, LayerType.VIDEO -> {
@@ -136,6 +146,98 @@ object CompRenderer {
             }
         }
         canvas.restore()
+    }
+
+    /**
+     * Parses the SVG path-data subset used by the vector shape editor:
+     * M/m, L/l, H/h, V/v, C/c, Q/q and Z/z. Unsupported or malformed
+     * input produces an empty path rather than crashing preview/export.
+     */
+    private fun parseVectorPath(data: String): Path {
+        val result = Path()
+        val tokens = Regex("[A-Za-z]|[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?")
+            .findAll(data.take(16_384))
+            .map { it.value }
+            .toList()
+        var index = 0
+        var command: Char? = null
+        var x = 0f
+        var y = 0f
+        var startX = 0f
+        var startY = 0f
+
+        fun isCommand(token: String) = token.length == 1 && token[0].isLetter()
+        fun number(): Float? = tokens.getOrNull(index)?.toFloatOrNull()?.also { index++ }
+        fun pair(relative: Boolean): Pair<Float, Float>? {
+            val a = number() ?: return null
+            val b = number() ?: return null
+            return if (relative) (x + a) to (y + b) else a to b
+        }
+
+        return try {
+            while (index < tokens.size) {
+                if (isCommand(tokens[index])) command = tokens[index++][0]
+                val cmd = command ?: return Path()
+                val relative = cmd.isLowerCase()
+                when (cmd.uppercaseChar()) {
+                    'M' -> {
+                        val p = pair(relative) ?: break
+                        x = p.first; y = p.second
+                        result.moveTo(x, y)
+                        startX = x; startY = y
+                        command = if (relative) 'l' else 'L'
+                    }
+                    'L' -> {
+                        val p = pair(relative) ?: break
+                        x = p.first; y = p.second
+                        result.lineTo(x, y)
+                    }
+                    'H' -> {
+                        val v = number() ?: break
+                        x = if (relative) x + v else v
+                        result.lineTo(x, y)
+                    }
+                    'V' -> {
+                        val v = number() ?: break
+                        y = if (relative) y + v else v
+                        result.lineTo(x, y)
+                    }
+                    'C' -> {
+                        val x1 = number() ?: break
+                        val y1 = number() ?: break
+                        val x2 = number() ?: break
+                        val y2 = number() ?: break
+                        val ex = number() ?: break
+                        val ey = number() ?: break
+                        val dx = if (relative) x else 0f
+                        val dy = if (relative) y else 0f
+                        result.cubicTo(x1 + dx, y1 + dy, x2 + dx, y2 + dy, ex + dx, ey + dy)
+                        x = ex + dx; y = ey + dy
+                    }
+                    'Q' -> {
+                        val cx = number() ?: break
+                        val cy = number() ?: break
+                        val ex = number() ?: break
+                        val ey = number() ?: break
+                        val dx = if (relative) x else 0f
+                        val dy = if (relative) y else 0f
+                        result.quadTo(cx + dx, cy + dy, ex + dx, ey + dy)
+                        x = ex + dx; y = ey + dy
+                    }
+                    'Z' -> {
+                        result.close()
+                        x = startX; y = startY
+                        command = null
+                    }
+                    else -> return Path()
+                }
+                if (index < tokens.size && !isCommand(tokens[index]) &&
+                    command == null) return Path()
+            }
+            result
+        } catch (_: Exception) {
+            Path()
+        }
     }
 
     private fun BlendMode.toGfx(): GfxBlendMode? = when (this) {
