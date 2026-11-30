@@ -228,6 +228,8 @@ fun HomeScreen(
     val query = app.absentmotion.ui.editor.debounced(search.orEmpty())
     val drawer = rememberDrawerState(DrawerValue.Closed)
     var settingsOpen by remember { mutableStateOf(false) }
+    var appsOpen by remember { mutableStateOf(false) }
+    var photoTool by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -267,7 +269,7 @@ fun HomeScreen(
 
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl
     ModalNavigationDrawer(
-        drawerContent = { SettingsDrawer(settings, drawer) { scope.launch { drawer.close() }; settingsOpen = true } },
+        drawerContent = { SettingsDrawer(settings, drawer, { scope.launch { drawer.close() }; settingsOpen = true }, { scope.launch { drawer.close() }; appsOpen = true }) },
         drawerState = drawer,
         scrimColor = Color.Black.copy(alpha = 0.94f),
         gesturesEnabled = drawer.isOpen,
@@ -351,6 +353,16 @@ fun HomeScreen(
                 }
             })
             Presence(settingsOpen) { SettingsPage(settings, onRestored = { version++ }) { settingsOpen = false } }
+            if (appsOpen) NexCutAppsDialog(
+                onDismiss = { appsOpen = false },
+                onVideo = { appsOpen = false },
+                onMotion = { appsOpen = false; onOpenAnimation() },
+                onGraphics = { appsOpen = false; onOpenMotionGraphics() },
+                onPhotoConvert = { appsOpen = false; photoTool = 1 },
+                onPhotoEnhance = { appsOpen = false; photoTool = 2 },
+            )
+            if (photoTool == 1) ConvertImageScreen { photoTool = 0 }
+            if (photoTool == 2) EnhanceImageScreen { photoTool = 0 }
         }
     }
 }
