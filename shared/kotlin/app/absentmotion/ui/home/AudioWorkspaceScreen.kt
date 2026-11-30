@@ -61,6 +61,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var duration by remember { mutableIntStateOf(0) }
     var position by remember { mutableIntStateOf(0) }
     var volume by remember { mutableFloatStateOf(1f) }
+    var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var playing by remember { mutableStateOf(false) }
     var prepared by remember { mutableStateOf(false) }
     var continuePlaylist by remember { mutableStateOf(false) }
@@ -145,6 +146,11 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
         }
     }
     LaunchedEffect(volume, prepared) { if (prepared) player.setVolume(volume, volume) }
+    LaunchedEffect(playbackSpeed, prepared) {
+        if (prepared && android.os.Build.VERSION.SDK_INT >= 23) {
+            runCatching { player.setPlaybackParams(player.playbackParams.setSpeed(playbackSpeed)) }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(Am.HomeBg)) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -211,6 +217,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 }
                 Text("Громкость: ${(volume * 100).toInt()}%", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..1f)
+                Text("Скорость воспроизведения: ${"%.2f".format(java.util.Locale.ROOT, playbackSpeed)}×", color = Am.HomeInk, fontSize = 13.sp)
+                Slider(value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 29, enabled = prepared && android.os.Build.VERSION.SDK_INT >= 23)
                 Text("ОБРЕЗКА ФРАГМЕНТА", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("Начало: ${time(trimStart)}", color = Am.HomeInk, fontSize = 12.sp)
                 Slider(value = trimStart.toFloat().coerceIn(0f, trimEnd.coerceAtLeast(1).toFloat()), onValueChange = { trimStart = it.toInt().coerceAtMost((trimEnd - 250).coerceAtLeast(0)) }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = prepared && duration > 0)
