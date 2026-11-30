@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -62,6 +63,8 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var pageIndex by remember { mutableIntStateOf(0) }
     val pageOrder = remember { mutableStateListOf<Int>() }
+    val pageRotations = remember { mutableStateMapOf<Int, Int>() }
+    val pageAnnotations = remember { mutableStateMapOf<Int, String>() }
     var pageRotation by remember { mutableIntStateOf(0) }
     var annotationText by remember { mutableStateOf("") }
     var appliedAnnotation by remember { mutableStateOf("") }
@@ -83,6 +86,8 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
             runCatching { context.contentResolver.takePersistableUriPermission(selected, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             pageIndex = 0
             pageOrder.clear()
+            pageRotations.clear()
+            pageAnnotations.clear()
             pageRotation = 0
             error = null
             saveStatus = null
@@ -161,8 +166,14 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
         pageIndex = 0
     }
     val totalPages = pageOrder.size
+    val currentSourcePage = pageOrder.getOrNull(pageIndex) ?: -1
+    LaunchedEffect(currentSourcePage) {
+        pageRotation = pageRotations[currentSourcePage] ?: 0
+        appliedAnnotation = pageAnnotations[currentSourcePage] ?: ""
+        annotationText = appliedAnnotation
+    }
     if (totalPages > 0 && pageIndex >= totalPages) pageIndex = totalPages - 1
-    val bitmap by produceState<Bitmap?>(null, document, pageIndex, pageRotation, appliedAnnotation) {
+    val bitmap by produceState<Bitmap?>(null, document, pageIndex, pageOrder.toList(), pageRotation, appliedAnnotation) {
         value = null
         val renderer = document?.renderer ?: return@produceState
         value = withContext(Dispatchers.IO) {
@@ -262,11 +273,10 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                 Button(
                     onClick = {
                         if (pageOrder.size > 1) {
-                            pageOrder.removeAt(pageIndex)
+                            val removedPage = pageOrder.removeAt(pageIndex)
+                            pageRotations.remove(removedPage)
+                            pageAnnotations.remove(removedPage)
                             pageIndex = pageIndex.coerceAtMost(pageOrder.lastIndex)
-                            pageRotation = 0
-                            appliedAnnotation = ""
-                            annotationText = ""
                         } else {
                             saveStatus = "В документе должна остаться хотя бы одна страница"
                         }
@@ -283,8 +293,8 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                     singleLine = true,
                     label = { Text("Текст на странице") },
                 )
-                Button(onClick = { appliedAnnotation = annotationText.trim() }, enabled = bitmap != null && annotationText.isNotBlank()) { Text("Добавить") }
-                Button(onClick = { annotationText = ""; appliedAnnotation = "" }, enabled = appliedAnnotation.isNotBlank()) { Text("Убрать") }
+                Button(onClick = { appliedAnnotation = annotationText.trim(); if (currentSourcePage >= 0) pageAnnotations[currentSourcePage] = appliedAnnotation }, enabled = bitmap != null && annotationText.isNotBlank()) { Text("Добавить") }
+                Button(onClick = { annotationText = ""; appliedAnnotation = ""; if (currentSourcePage >= 0) pageAnnotations.remove(currentSourcePage) }, enabled = appliedAnnotation.isNotBlank()) { Text("Убрать") }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 Button(
@@ -295,7 +305,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                             saveStatus = "Подготовка всех страниц…"
                             val result = runCatching {
                                 withContext(Dispatchers.IO) {
-                                    exportWholePdf(renderer, pageOrder.toList(), pageOrder.getOrNull(pageIndex) ?: 0, pageRotation, appliedAnnotation)
+                                    exportWholePdf(renderer, pageOrder.toList(), pageRotations.toMap(), pageAnnotations.toMap())
                                 }
                             }
                             exportingWhole = false
@@ -312,7 +322,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                 ) { Text(if (exportingWhole) "Подготовка…" else "Сохранить весь PDF") }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { pageRotation = (pageRotation + 90) % 360 }, enabled = bitmap != null) { Text("Повернуть 90°") }
+                Button(onClick = { pageRotation = (pageRotation + 90) % 360; if (currentSourcePage >= 0) pageRotations[currentSourcePage] = pageRotation }, enabled = bitmap != null) { Text("Повернуть 90°") }
                 Button(
                     onClick = {
                         val page = bitmap ?: return@Button
@@ -369,9 +379,8 @@ private class PdfDocument(
 private fun exportWholePdf(
     renderer: PdfRenderer,
     pageOrder: List<Int>,
-    editedSourcePageIndex: Int,
-    editedPageRotation: Int,
-    annotation: String,
+    pageRotations: Map<Int, Int>,
+    pageAnnotations: Map<Int, String>,
 ): ByteArray {
     require(pageOrder.isNotEmpty()) { "В документе нет страниц" }
     val output = ByteArrayOutputStream()
@@ -386,15 +395,17 @@ private fun exportWholePdf(
                 var pageBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 try {
                     page.render(pageBitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    if (sourceIndex == editedSourcePageIndex && editedPageRotation != 0) {
+                    val rotation = pageRotations[sourceIndex] ?: 0
+                    if (rotation != 0) {
                         val rotated = Bitmap.createBitmap(
                             pageBitmap, 0, 0, pageBitmap.width, pageBitmap.height,
-                            Matrix().apply { postRotate(editedPageRotation.toFloat()) }, true,
+                            Matrix().apply { postRotate(rotation.toFloat()) }, true,
                         )
                         pageBitmap.recycle()
                         pageBitmap = rotated
                     }
-                    if (sourceIndex == editedSourcePageIndex && annotation.isNotBlank()) {
+                    val annotation = pageAnnotations[sourceIndex].orEmpty()
+                    if (annotation.isNotBlank()) {
                         val annotated = Bitmap.createBitmap(pageBitmap.width, pageBitmap.height, Bitmap.Config.ARGB_8888)
                         val canvas = AndroidCanvas(annotated)
                         canvas.drawBitmap(pageBitmap, 0f, 0f, null)
