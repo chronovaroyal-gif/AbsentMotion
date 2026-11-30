@@ -55,13 +55,15 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var volume by remember { mutableFloatStateOf(1f) }
     var playing by remember { mutableStateOf(false) }
     var prepared by remember { mutableStateOf(false) }
+    var continuePlaylist by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     val player = remember { MediaPlayer() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
         if (files.isNotEmpty()) {
-            tracks.clear()
-            tracks.addAll(files)
-            selected = 0
+            val existing = tracks.toSet()
+            val added = files.filterNot { it in existing }
+            if (tracks.isEmpty()) selected = 0
+            tracks.addAll(added)
         }
     }
     DisposableEffect(Unit) {
@@ -81,8 +83,27 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 duration = it.duration.coerceAtLeast(0)
                 prepared = true
                 it.setVolume(volume, volume)
+                if (continuePlaylist) {
+                    continuePlaylist = false
+                    it.start()
+                    playing = true
+                }
             }
-            player.setOnCompletionListener { playing = false; position = duration }
+            player.setOnCompletionListener {
+                if (selected < tracks.lastIndex) {
+                    continuePlaylist = true
+                    selected += 1
+                } else {
+                    playing = false
+                    position = duration
+                }
+            }
+            player.setOnErrorListener { _, what, extra ->
+                failure = "Ошибка воспроизведения ($what/$extra)"
+                playing = false
+                prepared = false
+                true
+            }
             player.prepareAsync()
             title = tracks[selected].lastPathSegment?.substringAfterLast('/') ?: "Аудио ${selected + 1}"
         } catch (error: Throwable) {
