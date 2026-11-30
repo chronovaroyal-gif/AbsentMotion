@@ -135,7 +135,7 @@ fun SettingsDrawer(settings: AppSettings, drawer: androidx.compose.material3.Dra
             )
             AppCard(settings) { whatsNew = true }
             Spacer(Modifier.height(CardGap))
-            LinkRow("Приложения", "7 пространств") { onApps() }
+            LinkRow("Приложения", "Переключение рабочих пространств") { onApps() }
             Spacer(Modifier.height(CardGap))
             LinkRow(stringResource(R.string.settings_advanced_open), onClick = onAdvanced)
             Spacer(Modifier.height(CardGap))
