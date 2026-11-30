@@ -68,7 +68,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
         value = withContext(Dispatchers.IO) {
             try {
                 val descriptor = context.contentResolver.openFileDescriptor(selected, "r")
-                    ?: error("Не удалось открыть файл")
+                    ?: throw IllegalStateException("Не удалось открыть файл")
                 val renderer = PdfRenderer(descriptor)
                 PdfDocument(descriptor, renderer)
             } catch (failure: Throwable) {
