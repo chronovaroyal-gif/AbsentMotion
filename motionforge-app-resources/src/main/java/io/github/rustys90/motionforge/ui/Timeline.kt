@@ -191,7 +191,15 @@ private fun PropertyStrip(
                     modifier = Modifier.size(16.dp)
                 )
             }
-            Text(prop.label, fontSize = 10.sp, color = Color.White)
+            if (hasKfAtPlayhead) {
+                IconButton(
+                    onClick = { editor.deleteKeyframeAtPlayhead(prop) },
+                    modifier = Modifier.size(22.dp)
+                ) {
+                    Text("×", color = Color(0xFFFF8B8B), fontSize = 17.sp)
+                }
+            }
+            Text(prop.label, fontSize = 10.sp, color = Color.White, maxLines = 1)
         }
         Canvas(
             Modifier
