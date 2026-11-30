@@ -353,7 +353,7 @@ fun HomeScreen(
                     if (up != null) scope.launch { drawer.close() }
                 }
             })
-            Presence(settingsOpen) { SettingsPage(settings, onRestored = { version++ }) { settingsOpen = false } }
+            Presence(settingsOpen) { SettingsPage(settings, onRestored = { version++ }, onClose = { settingsOpen = false }, onApps = { appsOpen = true; settingsOpen = false }) }
             if (appsOpen) NexCutAppsDialog(
                 onDismiss = { appsOpen = false },
                 onVideo = { appsOpen = false },
