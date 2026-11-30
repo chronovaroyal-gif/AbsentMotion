@@ -92,7 +92,7 @@ data class Keyframe(
 
 enum class LayerType { SOLID, TEXT, SHAPE, IMAGE, VIDEO }
 
-enum class ShapeKind(val label: String) { RECTANGLE("Прямоугольник"), ELLIPSE("Эллипс") }
+enum class ShapeKind(val label: String) { RECTANGLE("Прямоугольник"), ELLIPSE("Эллипс"), PATH("Векторный контур") }
 
 enum class BlendMode(val label: String) {
     NORMAL("Обычный"),
@@ -135,6 +135,8 @@ data class Layer(
     var shapeKind: ShapeKind = ShapeKind.RECTANGLE,
     var shapeWidth: Float = 640f,
     var shapeHeight: Float = 400f,
+    /** SVG path-data commands in the shape's local 0..width / 0..height space. */
+    var pathData: String = "M 320 40 L 390 160 L 520 180 L 420 270 L 450 390 L 320 330 L 190 390 L 220 270 L 120 180 L 250 160 Z",
     /** Internal-storage file path for IMAGE / VIDEO layers. */
     var mediaPath: String? = null,
     /** For VIDEO layers: offset into the source clip where playback starts. */
