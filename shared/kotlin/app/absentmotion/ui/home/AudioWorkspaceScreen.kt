@@ -75,6 +75,14 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var mixStatus by remember { mutableStateOf<String?>(null) }
     var mixMasterVolume by remember { mutableFloatStateOf(1f) }
     var soloTrackIndex by remember { mutableIntStateOf(-1) }
+    fun remapSoloTrack(from: Int, to: Int) {
+        soloTrackIndex = when {
+            soloTrackIndex == from -> to
+            from < to && soloTrackIndex in (from + 1)..to -> soloTrackIndex - 1
+            to < from && soloTrackIndex in to until from -> soloTrackIndex + 1
+            else -> soloTrackIndex
+        }
+    }
     var selected by remember { mutableIntStateOf(0) }
     var title by remember { mutableStateOf("Аудиофайл не выбран") }
     var duration by remember { mutableIntStateOf(0) }
@@ -515,6 +523,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     trackGains.add(index - 1, gain)
                                     val muted = trackMuted.removeAt(index)
                                     trackMuted.add(index - 1, muted)
+                                    remapSoloTrack(index, index - 1)
                                     when (selected) {
                                         index -> selected = index - 1
                                         index - 1 -> selected = index
@@ -533,6 +542,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     trackGains.add(index + 1, gain)
                                     val muted = trackMuted.removeAt(index)
                                     trackMuted.add(index + 1, muted)
+                                    remapSoloTrack(index, index + 1)
                                     when (selected) {
                                         index -> selected = index + 1
                                         index + 1 -> selected = index
@@ -548,6 +558,11 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 tracks.removeAt(index)
                                 trackGains.removeAt(index)
                                 trackMuted.removeAt(index)
+                                soloTrackIndex = when {
+                                    soloTrackIndex == index -> -1
+                                    soloTrackIndex > index -> soloTrackIndex - 1
+                                    else -> soloTrackIndex
+                                }
                                 when {
                                     tracks.isEmpty() -> {
                                         selected = 0
