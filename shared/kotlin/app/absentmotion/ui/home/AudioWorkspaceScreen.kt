@@ -862,9 +862,17 @@ private fun exportAudioMix(
     target: Uri,
 ) {
     require(sources.isNotEmpty()) { "Добавьте хотя бы одну аудиодорожку" }
-    val durations = sources.map { audioDurationMs(context, it) }
-    val totalMs = sources.indices.maxOfOrNull { index -> offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0).toLong() + durations[index].toLong() }
-        ?.coerceAtMost(Int.MAX_VALUE.toLong()) ?: 0L
+    val activeIndices = sources.indices.filter { index ->
+        val soloedOut = soloTrackIndex >= 0 && soloTrackIndex != index
+        val gain = (gains.getOrElse(index) { 1f } * masterVolume).coerceIn(0f, 1f)
+        muted.getOrNull(index) != true && !soloedOut && gain > 0f
+    }
+    require(activeIndices.isNotEmpty()) { "Нет включённых дорожек для экспорта" }
+    val durations = IntArray(sources.size)
+    activeIndices.forEach { index -> durations[index] = audioDurationMs(context, sources[index]) }
+    val totalMs = activeIndices.maxOf { index ->
+        offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0).toLong() + durations[index].toLong()
+    }.coerceAtMost(Int.MAX_VALUE.toLong())
     require(totalMs > 0L) { "Не удалось определить длительность микса" }
     val rate = 48_000
     val totalFrames = totalMs.toLong() * rate / 1000L
@@ -872,10 +880,8 @@ private fun exportAudioMix(
     require(dataBytes <= 0xFFFFFFFFL - 36L) { "Микс слишком длинный для WAV; сократите дорожки" }
     var scene = Scene.create("NexCut Audio Mix", 1, 1, 30, android.graphics.Color.BLACK)
     sources.forEachIndexed { index, uri ->
-        val soloedOut = soloTrackIndex >= 0 && soloTrackIndex != index
-        val gain = if (muted.getOrNull(index) == true || soloedOut) 0f
-            else (gains.getOrElse(index) { 1f } * masterVolume).coerceIn(0f, 1f)
-        if (gain > 0f) {
+        if (index in activeIndices) {
+            val gain = (gains.getOrElse(index) { 1f } * masterVolume).coerceIn(0f, 1f)
             val layer = Layer(
                 XmlNode(
                     "audio",
