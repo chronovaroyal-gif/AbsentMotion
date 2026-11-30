@@ -142,6 +142,8 @@ internal fun DeskHome(
     onCollect: ((String) -> Unit)? = null,
     engine: (() -> app.absentmotion.engine.EngineThread)? = null,
     onImportLink: () -> Unit = {},
+    onOpenAnimation: () -> Unit = {},
+    onOpenMotionGraphics: () -> Unit = {},
 ) {
     var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
@@ -157,6 +159,12 @@ internal fun DeskHome(
     var selected by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<ProjectInfo?>(null) }
     var duplicating by remember { mutableStateOf(false) }
+    var appsOpen by remember { mutableStateOf(false) }
+    var photoTool by remember { mutableIntStateOf(0) }
+    var audioTool by remember { mutableStateOf(false) }
+    var audioStudio by remember { mutableStateOf(false) }
+    var pdfTool by remember { mutableStateOf(false) }
+    var rawTool by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val newProject = { initialElement = section == DeskSection.Assets; opening++; creating = true }
@@ -189,7 +197,7 @@ internal fun DeskHome(
 
     Box(Modifier.fillMaxSize().background(Am.HomeBg)) {
         Column(Modifier.fillMaxSize()) {
-            DeskHeader(section, { section = it; if (it == DeskSection.Templates) selected = null; if (it != DeskSection.Tools) customizingTools = false }, search, { search = it }, templates = section == DeskSection.Templates, newProject, import, onSettings, settings, onImportLink)
+            DeskHeader(section, { section = it; if (it == DeskSection.Templates) selected = null; if (it != DeskSection.Tools) customizingTools = false }, search, { search = it }, templates = section == DeskSection.Templates, newProject, import, onSettings, settings, onImportLink, onApps = { appsOpen = true })
             Box(Modifier.weight(1f).fillMaxWidth(), Alignment.TopCenter) {
                 Box(Modifier.widthIn(max = ContentMax).fillMaxSize()) {
                     when (section) {
@@ -207,6 +215,24 @@ internal fun DeskHome(
         }
         if (creating) DeskNewProject(store, settings, projects.map { it.title }, initialElement, opening, onClose = { creating = false }, onOpen = { id -> version++; onOpen(id) })
         if (toReport.isNotEmpty()) DeskImportReport(toReport, onImportShown, onOpen = { onImportShown(); toReport.first().let { if (it.template) onTemplate(it.id) else onOpen(it.id) } })
+        if (appsOpen) NexCutAppsDialog(
+            onDismiss = { appsOpen = false },
+            onVideo = { appsOpen = false; newProject() },
+            onMotion = { appsOpen = false; onOpenAnimation() },
+            onGraphics = { appsOpen = false; onOpenMotionGraphics() },
+            onPhotoConvert = { appsOpen = false; photoTool = 1 },
+            onPhotoEnhance = { appsOpen = false; photoTool = 2 },
+            onAudioExtract = { appsOpen = false; audioTool = true },
+            onAudioStudio = { appsOpen = false; audioStudio = true },
+            onPdf = { appsOpen = false; pdfTool = true },
+            onRaw = { appsOpen = false; rawTool = true },
+        )
+        if (photoTool == 1) ConvertImageScreen { photoTool = 0 }
+        if (photoTool == 2) EnhanceImageScreen { photoTool = 0 }
+        if (audioTool) ExtractAudioScreen(onClose = { audioTool = false })
+        if (audioStudio) AudioWorkspaceScreen(onClose = { audioStudio = false })
+        if (pdfTool) PdfWorkspaceScreen(onClose = { pdfTool = false })
+        if (rawTool) RawWorkspaceScreen(onClose = { rawTool = false })
         deleting?.let { target ->
             val users by produceState(emptyList<String>(), target.id) { if (target.isElement) value = withContext(Dispatchers.IO) { store.linkedBy(target.id) } }
             DeskConfirm(
@@ -226,6 +252,7 @@ internal fun DeskHome(
 private fun DeskHeader(
     section: DeskSection, onSection: (DeskSection) -> Unit, search: String, onSearch: (String) -> Unit, templates: Boolean,
     onNew: () -> Unit, onImport: () -> Unit, onSettings: () -> Unit, settings: AppSettings, onImportLink: () -> Unit,
+    onApps: () -> Unit,
 ) = SizedBox(Modifier.fillMaxWidth()) { maxWidth, _ ->
     val context = LocalContext.current
     val notes = remember { WhatsNewNotes.currentName(context) != null }
@@ -233,7 +260,7 @@ private fun DeskHeader(
     val compact = maxWidth < 1180.dp
     val iconNew = maxWidth < 900.dp
     val tight = maxWidth < 780.dp
-    val fixed = (if (tight) 600.dp else 566.dp + (if (compact) 72.dp else 216.dp) + (if (iconNew) 36.dp else 150.dp) + 32.dp) + (if (notes) 44.dp else 0.dp) + 30.dp
+    val fixed = (if (tight) 600.dp else 566.dp + (if (compact) 72.dp else 216.dp) + (if (iconNew) 36.dp else 150.dp) + 32.dp) + (if (notes) 44.dp else 0.dp) + 130.dp
     val searchWidth = (maxWidth - fixed).coerceIn(if (tight) 110.dp else 140.dp, 300.dp)
     Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
         Row(Modifier.widthIn(max = ContentMax).fillMaxWidth().height(68.dp).padding(horizontal = if (tight) 16.dp else GridPad), Arrangement.spacedBy(if (tight) 6.dp else 8.dp), Alignment.CenterVertically) {
@@ -241,6 +268,7 @@ private fun DeskHeader(
             DeskTab(stringResource(R.string.home_tab_assets), section == DeskSection.Assets, tight) { onSection(DeskSection.Assets) }
             DeskTab(stringResource(R.string.home_tab_templates), section == DeskSection.Templates, tight) { onSection(DeskSection.Templates) }
             DeskTab(stringResource(R.string.home_tab_tools), section == DeskSection.Tools, tight) { onSection(DeskSection.Tools) }
+            DeskTab("Приложения", false, tight, onApps)
             Spacer(Modifier.weight(1f))
             if (notes) Hint(stringResource(R.string.update_changelog)) {
                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).deskPress(10.dp).clickable(role = Role.Button) { changelog = true }, Alignment.Center) {
