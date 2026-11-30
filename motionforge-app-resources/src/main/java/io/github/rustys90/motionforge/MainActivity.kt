@@ -72,7 +72,8 @@ class MainActivity : ComponentActivity() {
                             onPickVideo = {
                                 pendingImagePicker = false
                                 pickImage.launch("video/*")
-                            }
+                            },
+                            onClose = { finish() }
                         )
                     }
                 }
