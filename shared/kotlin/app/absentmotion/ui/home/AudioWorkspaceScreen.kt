@@ -4,6 +4,7 @@ import android.media.MediaPlayer
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,11 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.theme.Am
+import app.absentmotion.audio.Waveforms
 import kotlinx.coroutines.delay
 
 @Composable
@@ -65,6 +69,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     }
     LaunchedEffect(tracks.toList(), selected) {
         if (tracks.isEmpty()) return@LaunchedEffect
+        Waveforms.request(context, tracks[selected].toString())
         prepared = false
         playing = false
         failure = null
@@ -113,7 +118,28 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Text("ПЛЕЕР", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(title, color = Am.HomeInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                 Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(14.dp)).background(Am.Card), contentAlignment = Alignment.Center) {
-                    Text(if (prepared) "♫" else "Подготовка аудио…", color = Am.HomeAccent, fontSize = 42.sp)
+                    val peaks = Waveforms.peaks(tracks[selected].toString())
+                    if (peaks == null || peaks.data.isEmpty()) {
+                        Text(if (prepared) "Анализ волновой формы…" else "Подготовка аудио…", color = Am.HomeMid, fontSize = 12.sp)
+                    } else {
+                        Canvas(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 10.dp)) {
+                            val centre = size.height / 2f
+                            val step = 3.dp.toPx()
+                            val count = (size.width / step).toInt().coerceAtLeast(1)
+                            for (i in 0 until count) {
+                                val from = duration.toDouble() * i / count
+                                val to = duration.toDouble() * (i + 1) / count
+                                val level = peaks.peak(from, to).coerceIn(0f, 1f)
+                                val half = (3.dp.toPx() + level * (size.height / 2f - 4.dp.toPx())).coerceAtLeast(2.dp.toPx())
+                                val x = i * step + step / 2f
+                                drawLine(Am.HomeAccent, Offset(x, centre - half), Offset(x, centre + half), strokeWidth = step * 0.62f)
+                            }
+                            if (duration > 0) {
+                                val x = size.width * position.toFloat() / duration
+                                drawLine(Color.White.copy(alpha = 0.85f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+                            }
+                        }
+                    }
                 }
                 Slider(value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f, onValueChange = { position = it.toInt() }, onValueChangeFinished = {
                     if (prepared) player.seekTo(position)
