@@ -98,7 +98,6 @@ private fun AboutBody(onLicences: () -> Unit, onWhatsNew: () -> Unit) {
         AboutText(stringResource(R.string.about_compatibility_note))
         compatibleNote()?.let { AboutText(it) }
         Spacer(Modifier.height(4.dp))
-        DiscordButton(Modifier.widthIn(max = 420.dp))
         Row(
             Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(10.dp)).background(Am.HomePanel).deskPress(10.dp).clickable(onClick = onLicences).padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
