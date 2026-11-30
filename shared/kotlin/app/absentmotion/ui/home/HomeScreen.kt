@@ -231,6 +231,7 @@ fun HomeScreen(
     var appsOpen by remember { mutableStateOf(false) }
     var photoTool by remember { mutableIntStateOf(0) }
     var audioTool by remember { mutableStateOf(false) }
+    var pdfTool by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -362,10 +363,12 @@ fun HomeScreen(
                 onPhotoConvert = { appsOpen = false; photoTool = 1 },
                 onPhotoEnhance = { appsOpen = false; photoTool = 2 },
                 onAudioExtract = { appsOpen = false; audioTool = true },
+                onPdf = { appsOpen = false; pdfTool = true },
             )
             if (photoTool == 1) ConvertImageScreen { photoTool = 0 }
             if (photoTool == 2) EnhanceImageScreen { photoTool = 0 }
             if (audioTool) ExtractAudioScreen(onClose = { audioTool = false })
+            if (pdfTool) PdfWorkspaceScreen(onClose = { pdfTool = false })
         }
     }
 }
