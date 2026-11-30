@@ -128,7 +128,36 @@ class EditorState(private val context: Context, val media: MediaFiles) {
     fun updateComp(mutator: (Composition) -> Unit) {
         pushUndo()
         mutator(project.comp)
-        currentTimeMs = currentTimeMs.coerceIn(0L, project.comp.durationMs)
+        val duration = project.comp.durationMs.coerceAtLeast(100L)
+        project.layers.forEach { layer ->
+            layer.outPointMs = layer.outPointMs.coerceIn(100L, duration)
+            layer.inPointMs = layer.inPointMs.coerceIn(0L, layer.outPointMs - 100L)
+        }
+        currentTimeMs = currentTimeMs.coerceIn(0L, duration)
+        touch()
+    }
+
+    fun setLayerInPoint(id: String, requestedMs: Long) {
+        val layer = project.layerById(id) ?: return
+        if (layer.locked) return
+        val maxStart = minOf(layer.outPointMs - 100L, project.comp.durationMs - 100L)
+            .coerceAtLeast(0L)
+        val value = requestedMs.coerceIn(0L, maxStart)
+        if (value == layer.inPointMs) return
+        pushUndo()
+        layer.inPointMs = value
+        touch()
+    }
+
+    fun setLayerOutPoint(id: String, requestedMs: Long) {
+        val layer = project.layerById(id) ?: return
+        if (layer.locked) return
+        val duration = project.comp.durationMs.coerceAtLeast(100L)
+        val minEnd = (layer.inPointMs + 100L).coerceAtMost(duration)
+        val value = requestedMs.coerceIn(minEnd, duration)
+        if (value == layer.outPointMs) return
+        pushUndo()
+        layer.outPointMs = value
         touch()
     }
 
