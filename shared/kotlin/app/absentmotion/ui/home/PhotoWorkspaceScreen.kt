@@ -61,6 +61,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var sourceName by remember { mutableStateOf("Фото не выбрано") }
     var source by remember { mutableStateOf<Bitmap?>(null) }
+    var showOriginalPhoto by remember { mutableStateOf(false) }
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(1f) }
     var saturation by remember { mutableFloatStateOf(1f) }
@@ -147,6 +148,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Назад") }
             Text("NexCut Photo", Modifier.weight(1f).padding(start = 12.dp), color = Am.HomeInk, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            if (source != null) Button(onClick = { showOriginalPhoto = !showOriginalPhoto }, colors = ButtonDefaults.buttonColors(containerColor = if (showOriginalPhoto) Am.Navy else Am.Card, contentColor = if (showOriginalPhoto) Am.OnNavy else Am.HomeInk)) { Text(if (showOriginalPhoto) "Результат" else "Оригинал", fontSize = 11.sp) }
             Button(onClick = { picker.launch(arrayOf("image/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Открыть") }
         }
         if (source == null) {
@@ -162,8 +164,9 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
         } else {
             Text(sourceName, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), color = Am.HomeMid, fontSize = 12.sp, maxLines = 1)
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(14.dp)).background(Am.Card), contentAlignment = Alignment.Center) {
-                if (preview != null) {
-                    Image(preview!!.asImageBitmap(), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
+                val displayedPhoto = if (showOriginalPhoto) source else preview
+                if (displayedPhoto != null) {
+                    Image(displayedPhoto.asImageBitmap(), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
                 } else {
                     Text("Подготовка предпросмотра…", color = Am.HomeMid, fontSize = 12.sp)
                 }
@@ -196,7 +199,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                         Button(onClick = { filterMode = index }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (filterMode == index) Am.Navy else Am.Card, contentColor = if (filterMode == index) Am.OnNavy else Am.HomeInk)) { Text(label, fontSize = 11.sp) }
                     }
                 }
-                Button(onClick = { brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0; cropMode = 0; flipHorizontal = false; flipVertical = false; filterMode = 0 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить настройки") }
+                Button(onClick = { showOriginalPhoto = false; brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0; cropMode = 0; flipHorizontal = false; flipVertical = false; filterMode = 0 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить настройки") }
                 Text("Качество JPEG: $jpegQuality%", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = jpegQuality.toFloat(), onValueChange = { jpegQuality = it.toInt() }, valueRange = 50f..100f, steps = 49, enabled = preview != null)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
