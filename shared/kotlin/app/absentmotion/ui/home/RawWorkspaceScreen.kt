@@ -60,6 +60,9 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
     var sourceName by remember { mutableStateOf<String?>(null) }
     var exposure by remember { mutableStateOf(0f) }
     var contrast by remember { mutableStateOf(1f) }
+    var saturation by remember { mutableStateOf(1f) }
+    var temperature by remember { mutableStateOf(0f) }
+    var tint by remember { mutableStateOf(0f) }
     var status by remember { mutableStateOf<String?>(null) }
     var pendingJpeg by remember { mutableStateOf<ByteArray?>(null) }
     val scope = rememberCoroutineScope()
@@ -73,6 +76,9 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
             }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment?.substringAfterLast('/')
             exposure = 0f
             contrast = 1f
+            saturation = 1f
+            temperature = 0f
+            tint = 0f
             status = null
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
@@ -141,10 +147,19 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
             }
         }
     }
-    val matrix = remember(exposure, contrast) {
+    val matrix = remember(exposure, contrast, saturation, temperature, tint) {
         val gain = contrast * Math.pow(2.0, exposure.toDouble()).toFloat()
         val offset = (1f - contrast) * 127f
-        ComposeColorMatrix(floatArrayOf(gain,0f,0f,0f,offset, 0f,gain,0f,0f,offset, 0f,0f,gain,0f,offset, 0f,0f,0f,1f,0f))
+        val tone = ColorMatrix(floatArrayOf(
+            gain, 0f, 0f, 0f, offset + temperature * 0.65f,
+            0f, gain, 0f, 0f, offset + tint * 0.35f,
+            0f, 0f, gain, 0f, offset - temperature * 0.65f,
+            0f, 0f, 0f, 1f, 0f,
+        ))
+        ColorMatrix().apply {
+            setSaturation(saturation)
+            postConcat(tone)
+        }.let { ComposeColorMatrix(it.array) }
     }
 
     Column(Modifier.fillMaxSize().background(Am.HomeBg)) {
@@ -186,6 +201,15 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                 Slider(value = exposure, onValueChange = { exposure = it }, valueRange = -2f..2f)
                 Text("Контраст: ${(contrast * 100).toInt()}%", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = contrast, onValueChange = { contrast = it }, valueRange = 0.5f..1.8f)
+                Text("Насыщенность: ${(saturation * 100).toInt()}%", color = Am.HomeInk, fontSize = 13.sp)
+                Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..2f)
+                Text("Температура: ${temperature.toInt()}", color = Am.HomeInk, fontSize = 13.sp)
+                Slider(value = temperature, onValueChange = { temperature = it }, valueRange = -100f..100f)
+                Text("Оттенок: ${tint.toInt()}", color = Am.HomeInk, fontSize = 13.sp)
+                Slider(value = tint, onValueChange = { tint = it }, valueRange = -100f..100f)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { exposure = 0f; contrast = 1f; saturation = 1f; temperature = 0f; tint = 0f }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить") }
+                }
             }
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.End) {
                 Button(onClick = {
