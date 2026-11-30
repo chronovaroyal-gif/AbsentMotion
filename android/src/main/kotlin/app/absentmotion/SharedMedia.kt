@@ -66,6 +66,9 @@ internal fun sharedMime(name: String, reported: String?): String? {
     val mime = when (val type = reported?.lowercase()) {
         "application/ogg" -> "audio/ogg"
         "application/x-flac" -> "audio/flac"
+        "audio/x-wav" -> "audio/wav"
+        "audio/x-m4a", "application/x-m4a" -> "audio/mp4"
+        "image/jpg" -> "image/jpeg"
         else -> type
     }
     return mime?.takeIf { sharedMediaKind(null, it) != null } ?: mediaExtensions[name.substringAfterLast('.', "").lowercase()]
