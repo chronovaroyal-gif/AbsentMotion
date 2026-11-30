@@ -222,6 +222,8 @@ dependencies {
     implementation(project(":presentation"))
     implementation(project(":designsystem"))
     implementation(project(":kinetiframeHost"))
+    // Motion graphics compositor hosted inside the same NexCut APK.
+    implementation(project(":motionforgeHost"))
 
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.ui:ui")
