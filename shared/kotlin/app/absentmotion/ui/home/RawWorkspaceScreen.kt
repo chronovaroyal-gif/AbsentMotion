@@ -28,6 +28,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -123,12 +124,14 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     }
                 }
                 val rawDecoded = rawBitmap != null
-                val decoded = rawBitmap?.let { runCatching { it.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull() }
-                    ?: exif?.thumbnailBitmap
+                val decoded = rawBitmap?.let { raw ->
+                    runCatching { raw.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull().also { raw.recycle() }
+                } ?: exif?.thumbnailBitmap
                     ?: context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
                 val rotation = exif?.rotationDegrees ?: 0
                 val preview = if (decoded != null && rotation != 0) {
                     Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
+                        .also { decoded.recycle() }
                 } else decoded
                 RawInfo(
                     preview,
@@ -150,6 +153,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
             }
         }
     }
+    DisposableEffect(info) { onDispose { info?.bitmap?.recycle() } }
     val matrix = remember(exposure, contrast, saturation, temperature, tint) {
         val gain = contrast * Math.pow(2.0, exposure.toDouble()).toFloat()
         val offset = (1f - contrast) * 127f
