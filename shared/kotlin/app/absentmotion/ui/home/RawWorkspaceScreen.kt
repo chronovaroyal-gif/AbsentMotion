@@ -258,6 +258,34 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     enabled = info?.bitmap != null,
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
                 ) { Text("В NexCut Video") }
+                Button(
+                    onClick = {
+                        val bitmap = info?.bitmap ?: return@Button
+                        scope.launch {
+                            status = "Подготовка передачи в Graphics…"
+                            runCatching {
+                                val shared = withContext(Dispatchers.IO) {
+                                    createNexCutShareUri(context, "RAW.jpg") { file ->
+                                        val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(matrix.values)) }
+                                        val rendered = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+                                        try {
+                                            android.graphics.Canvas(rendered).drawBitmap(bitmap, 0f, 0f, paint)
+                                            file.outputStream().use { output ->
+                                                check(rendered.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+                                            }
+                                        } finally {
+                                            rendered.recycle()
+                                        }
+                                    }
+                                }
+                                handoffToNexCutGraphics(context, shared, "image/jpeg")
+                                status = "Проявленный кадр передан в NexCut Graphics"
+                            }.onFailure { status = it.message ?: "Не удалось передать кадр" }
+                        }
+                    },
+                    enabled = info?.bitmap != null,
+                    colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                ) { Text("В Graphics") }
             }
             status?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = Am.HomeMid, fontSize = 11.sp) }
         }
