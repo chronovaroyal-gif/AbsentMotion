@@ -74,6 +74,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     val tracks = remember { mutableStateListOf<Uri>() }
     val trackGains = remember { mutableStateListOf<Float>() }
     val trackMuted = remember { mutableStateListOf<Boolean>() }
+    val trackOffsetsMs = remember { mutableStateListOf<Int>() }
     val mixPlayers = remember { mutableStateListOf<MediaPlayer>() }
     var mixPreparing by remember { mutableStateOf(false) }
     var mixPlaying by remember { mutableStateOf(false) }
@@ -167,13 +168,14 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             val sources = tracks.toList()
             val gains = trackGains.toList()
             val muted = trackMuted.toList()
+            val offsets = trackOffsetsMs.toList()
             val solo = soloTrackIndex
             val master = mixMasterVolume
             scope.launch {
                 mixExportStatus = "Сведение и экспорт WAV…"
                 mixExportStatus = runCatching {
                     withContext(Dispatchers.IO) {
-                        exportAudioMix(context, sources, gains, muted, solo, master, target)
+                        exportAudioMix(context, sources, gains, muted, offsets, solo, master, target)
                     }
                     "Готовый WAV-микс сохранён"
                 }.getOrElse { "Ошибка экспорта микса: ${it.message ?: "не удалось обработать дорожки"}" }
@@ -189,6 +191,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             tracks.addAll(added)
             trackGains.addAll(List(added.size) { 1f })
             trackMuted.addAll(List(added.size) { false })
+            trackOffsetsMs.addAll(List(added.size) { 0 })
         }
     }
     DisposableEffect(Unit) {
@@ -288,6 +291,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 tracks.add(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
                                 trackGains.add(1f)
                                 trackMuted.add(false)
+                                trackOffsetsMs.add(0)
                                 selected = tracks.lastIndex
                                 recordStatus = "Запись добавлена в список аудио"
                             } else {
@@ -452,10 +456,17 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                             ready.setVolume(gain, gain)
                                             mixPreparedCount += 1
                                             if (mixPreparedCount == sources.size && generation == mixGeneration) {
-                                                mixPlayers.forEach { it.start() }
                                                 mixPreparing = false
                                                 mixPlaying = true
-                                                mixStatus = "Все дорожки воспроизводятся одновременно"
+                                                mixStatus = "Все дорожки воспроизводятся с заданными задержками"
+                                                val offsets = trackOffsetsMs.toList()
+                                                mixPlayers.forEachIndexed { playerIndex, active ->
+                                                    scope.launch {
+                                                        val waitMs = offsets.getOrElse(playerIndex) { 0 }.coerceAtLeast(0)
+                                                        if (waitMs > 0) delay(waitMs.toLong())
+                                                        if (generation == mixGeneration && mixPlaying) runCatching { active.start() }
+                                                    }
+                                                }
                                             }
                                         }
                                         layer.setOnCompletionListener {
@@ -620,6 +631,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     trackGains.add(index - 1, gain)
                                     val muted = trackMuted.removeAt(index)
                                     trackMuted.add(index - 1, muted)
+                                    val offset = trackOffsetsMs.removeAt(index)
+                                    trackOffsetsMs.add(index - 1, offset)
                                     remapSoloTrack(index, index - 1)
                                     when (selected) {
                                         index -> selected = index - 1
@@ -639,6 +652,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     trackGains.add(index + 1, gain)
                                     val muted = trackMuted.removeAt(index)
                                     trackMuted.add(index + 1, muted)
+                                    val offset = trackOffsetsMs.removeAt(index)
+                                    trackOffsetsMs.add(index + 1, offset)
                                     remapSoloTrack(index, index + 1)
                                     when (selected) {
                                         index -> selected = index + 1
@@ -655,6 +670,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 tracks.removeAt(index)
                                 trackGains.removeAt(index)
                                 trackMuted.removeAt(index)
+                                trackOffsetsMs.removeAt(index)
                                 soloTrackIndex = when {
                                     soloTrackIndex == index -> -1
                                     soloTrackIndex > index -> soloTrackIndex - 1
@@ -715,6 +731,14 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             }
                         },
                         valueRange = 0f..1f,
+                    )
+                    Text("Задержка старта: ${time(trackOffsetsMs.getOrElse(index) { 0 })}", color = Am.HomeMid, fontSize = 11.sp)
+                    Slider(
+                        value = trackOffsetsMs.getOrElse(index) { 0 }.toFloat(),
+                        onValueChange = { offset -> if (index in trackOffsetsMs.indices) trackOffsetsMs[index] = offset.toInt() },
+                        valueRange = 0f..60_000f,
+                        steps = 59,
+                        enabled = !mixPlaying && !mixPreparing,
                     )
                     }
                 }
@@ -825,13 +849,14 @@ private fun exportAudioMix(
     sources: List<Uri>,
     gains: List<Float>,
     muted: List<Boolean>,
+    offsetsMs: List<Int>,
     soloTrackIndex: Int,
     masterVolume: Float,
     target: Uri,
 ) {
     require(sources.isNotEmpty()) { "Добавьте хотя бы одну аудиодорожку" }
     val durations = sources.map { audioDurationMs(context, it) }
-    val totalMs = durations.maxOrNull() ?: 0
+    val totalMs = sources.indices.maxOfOrNull { index -> offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0) + durations[index] } ?: 0
     require(totalMs > 0) { "Не удалось определить длительность микса" }
     val rate = 48_000
     val totalFrames = totalMs.toLong() * rate / 1000L
@@ -849,8 +874,8 @@ private fun exportAudioMix(
                     mapOf(
                         "id" to Layer.newId().toString(),
                         "src" to uri.toString(),
-                        "startTime" to "0",
-                        "endTime" to durations[index].toString(),
+                        "startTime" to offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0).toString(),
+                        "endTime" to (offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0) + durations[index]).toString(),
                     ),
                     listOf(XmlNode("gain", mapOf("value" to gain.toString()))),
                 ),
