@@ -145,6 +145,22 @@ class EditorState(private val context: Context, val media: MediaFiles) {
         val value = requestedMs.coerceIn(0L, maxStart)
         if (value == layer.inPointMs) return
         pushUndo()
+        val previousIn = layer.inPointMs
+        if (layer.type == LayerType.VIDEO) {
+            // Keep the source-frame alignment when the visible start is trimmed.
+            val sourceStart = (layer.mediaStartMs + value - previousIn).coerceAtLeast(0L)
+            val sourceDuration = layer.mediaDurationMs
+            layer.mediaStartMs = if (sourceDuration > 0L) {
+                sourceStart.coerceAtMost((sourceDuration - 1L).coerceAtLeast(0L))
+            } else sourceStart
+            if (sourceDuration > 0L) {
+                val remainingSource = (sourceDuration - layer.mediaStartMs).coerceAtLeast(100L)
+                layer.outPointMs = minOf(
+                    layer.outPointMs,
+                    value + remainingSource
+                ).coerceAtLeast(value + 100L)
+            }
+        }
         layer.inPointMs = value
         touch()
     }
