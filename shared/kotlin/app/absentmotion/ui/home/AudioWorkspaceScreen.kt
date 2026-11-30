@@ -67,6 +67,9 @@ import app.absentmotion.audio.Waveforms
 import app.absentmotion.audio.OfflineMix
 import app.absentmotion.audio.Resampler
 import app.absentmotion.export.wavHeader
+import app.absentmotion.export.pcm16
+import app.absentmotion.export.pcm24
+import app.absentmotion.export.FloatMix
 import app.absentmotion.model.Layer
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
@@ -92,6 +95,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var mixExporting by remember { mutableStateOf(false) }
     var mixExportJob by remember { mutableStateOf<Job?>(null) }
     var mixMasterVolume by remember { mutableFloatStateOf(1f) }
+    var mixSampleRate by remember { mutableIntStateOf(48_000) }
+    var mixBitDepth by remember { mutableIntStateOf(16) }
     var soloTrackIndex by remember { mutableIntStateOf(-1) }
     fun remapSoloTrack(from: Int, to: Int) {
         soloTrackIndex = when {
@@ -181,12 +186,14 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             val fadesOut = trackFadeOutMs.toList()
             val solo = soloTrackIndex
             val master = mixMasterVolume
+            val sampleRate = mixSampleRate
+            val bitDepth = mixBitDepth
             mixExportJob = scope.launch {
                 mixExporting = true
                 mixExportStatus = "Сведение и экспорт WAV…"
                 try {
                     withContext(Dispatchers.IO) {
-                        exportAudioMix(context, sources, gains, muted, offsets, fadesIn, fadesOut, solo, master, target)
+                        exportAudioMix(context, sources, gains, muted, offsets, fadesIn, fadesOut, solo, master, sampleRate, bitDepth, target)
                     }
                     mixExportStatus = "Готовый WAV-микс сохранён"
                 } catch (cancelled: CancellationException) {
@@ -444,6 +451,43 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     enabled = tracks.isNotEmpty(),
                 )
                 Text("Одновременное прослушивание всех добавленных файлов. Громкость каждой дорожки настраивается отдельно.", color = Am.HomeMid, fontSize = 12.sp)
+                Text("Формат WAV", color = Am.HomeInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { mixSampleRate = 44_100 },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (mixSampleRate == 44_100) Am.Navy else Am.Card,
+                            contentColor = if (mixSampleRate == 44_100) Am.OnNavy else Am.HomeInk,
+                        ),
+                    ) { Text("44,1 кГц") }
+                    Button(
+                        onClick = { mixSampleRate = 48_000 },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (mixSampleRate == 48_000) Am.Navy else Am.Card,
+                            contentColor = if (mixSampleRate == 48_000) Am.OnNavy else Am.HomeInk,
+                        ),
+                    ) { Text("48 кГц") }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { mixBitDepth = 16 },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (mixBitDepth == 16) Am.Navy else Am.Card,
+                            contentColor = if (mixBitDepth == 16) Am.OnNavy else Am.HomeInk,
+                        ),
+                    ) { Text("16 бит") }
+                    Button(
+                        onClick = { mixBitDepth = 24 },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (mixBitDepth == 24) Am.Navy else Am.Card,
+                            contentColor = if (mixBitDepth == 24) Am.OnNavy else Am.HomeInk,
+                        ),
+                    ) { Text("24 бит") }
+                }
                 Button(
                     onClick = {
                         if (mixExporting) mixExportJob?.cancel()
@@ -962,8 +1006,12 @@ private suspend fun exportAudioMix(
     fadeOutsMs: List<Int>,
     soloTrackIndex: Int,
     masterVolume: Float,
+    sampleRate: Int,
+    bitDepth: Int,
     target: Uri,
 ) {
+    require(sampleRate in setOf(44_100, 48_000)) { "Частота дискретизации не поддерживается" }
+    require(bitDepth == 16 || bitDepth == 24) { "Разрядность WAV не поддерживается" }
     require(sources.isNotEmpty()) { "Добавьте хотя бы одну аудиодорожку" }
     val activeIndices = sources.indices.filter { index ->
         val soloedOut = soloTrackIndex >= 0 && soloTrackIndex != index
@@ -977,9 +1025,10 @@ private suspend fun exportAudioMix(
         offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0).toLong() + durations[index].toLong()
     }.coerceAtMost(Int.MAX_VALUE.toLong())
     require(totalMs > 0L) { "Не удалось определить длительность микса" }
-    val rate = 48_000
+    val rate = sampleRate
+    val bytesPerFrame = 2L * (bitDepth / 8)
     val totalFrames = totalMs.toLong() * rate / 1000L
-    val dataBytes = totalFrames * 4L
+    val dataBytes = totalFrames * bytesPerFrame
     require(dataBytes <= 0xFFFFFFFFL - 36L) { "Микс слишком длинный для WAV; сократите дорожки" }
     var scene = Scene.create("NexCut Audio Mix", 1, 1, 30, android.graphics.Color.BLACK)
     sources.forEachIndexed { index, uri ->
@@ -1010,7 +1059,7 @@ private suspend fun exportAudioMix(
     try {
         descriptor.use { pfd ->
             val output = java.io.FileOutputStream(pfd.fileDescriptor)
-            output.write(wavHeader(rate, 2, 16, dataBytes))
+            output.write(wavHeader(rate, 2, bitDepth, dataBytes))
             var frame = 0L
             val blockFrames = 16_384L
             while (frame < totalFrames) {
@@ -1018,10 +1067,14 @@ private suspend fun exportAudioMix(
                 val next = minOf(totalFrames, frame + blockFrames)
                 val fromUs = frame * 1_000_000L / rate
                 val toUs = next * 1_000_000L / rate
-                val pcm = mixer(fromUs, toUs)
-                output.write(java.nio.ByteBuffer.allocate(pcm.size * 2)
-                    .order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                    .apply { asShortBuffer().put(pcm) }.array())
+                val bytes = if (bitDepth == 24) {
+                    val floats = (mixer as? FloatMix)?.floats(fromUs, toUs)
+                        ?: mixer(fromUs, toUs).let { pcm -> FloatArray(pcm.size) { pcm[it] / 32768f } }
+                    pcm24(floats)
+                } else {
+                    pcm16(mixer(fromUs, toUs))
+                }
+                output.write(bytes)
                 frame = next
             }
             output.flush()
