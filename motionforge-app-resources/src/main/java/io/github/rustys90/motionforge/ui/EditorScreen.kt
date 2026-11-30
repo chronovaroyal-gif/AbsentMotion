@@ -3,6 +3,7 @@ package io.github.rustys90.motionforge.ui
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -47,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.absentmotion.ui.home.createNexCutShareUri
+import app.absentmotion.ui.home.handoffToNexCut
 import io.github.rustys90.motionforge.export.GifExporter
 import io.github.rustys90.motionforge.export.Mp4Exporter
 import io.github.rustys90.motionforge.model.AnimProperty
@@ -85,12 +88,14 @@ fun EditorScreen(
     var exportBusy by remember { mutableStateOf(false) }
     var exportProgress by remember { mutableFloatStateOf(0f) }
     var exportResult by remember { mutableStateOf<String?>(null) }
+    var exportShareUri by remember { mutableStateOf<Uri?>(null) }
     var exportFps by remember { mutableStateOf(30f) }
     var exportSize by remember { mutableStateOf(1280f) }
     // Shared cancel flag for the in-flight export; the dialog's Cancel sets it.
     val exportCancel = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
 
     fun startExport(format: ExportFormat) {
+        exportShareUri = null
         if (editor.project.layers.isEmpty()) {
             return
         }
@@ -124,6 +129,13 @@ fun EditorScreen(
                 )
             }
             if (cancel.get()) file.delete() // don't keep a partial render around
+            val shareUri = if (!cancel.get() && ok && file.exists() && format == ExportFormat.MP4) {
+                runCatching {
+                    createNexCutShareUri(context, file.name) { sharedFile ->
+                        file.copyTo(sharedFile, overwrite = true)
+                    }
+                }.getOrNull()
+            } else null
             val resultMsg = if (cancel.get()) {
                 "Экспорт отменён."
             } else if (ok && file.exists()) {
@@ -132,6 +144,7 @@ fun EditorScreen(
                 "Не удалось выполнить экспорт. Попробуйте сократить композицию или уменьшить размер."
             }
             withContext(Dispatchers.Main) {
+                exportShareUri = shareUri
                 exportResult = resultMsg
                 exportBusy = false
             }
@@ -409,7 +422,11 @@ fun EditorScreen(
                 onDismiss = {
                     exportFormat = null
                     exportResult = null
-                }
+                    exportShareUri = null
+                },
+                onSendToVideo = if (format == ExportFormat.MP4) exportShareUri?.let { uri ->
+                    { handoffToNexCut(context, uri, "video/mp4") }
+                } else null,
             )
         }
     }
