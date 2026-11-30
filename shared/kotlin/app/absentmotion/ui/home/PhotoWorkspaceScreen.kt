@@ -78,7 +78,6 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                 message = "Открытие изображения…"
                 val loaded = withContext(Dispatchers.IO) { decodePhoto(context, uri) }
                 if (loaded != null) {
-                    source?.recycle()
                     source = loaded
                     sourceName = uri.lastPathSegment?.substringAfterLast('/') ?: "Фото"
                     brightness = 0f
@@ -114,6 +113,11 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
             pendingJpeg = null
         }
     }
+    DisposableEffect(source) {
+        val ownedSource = source
+        onDispose { ownedSource?.recycle() }
+    }
+
     val preview by produceState<Bitmap?>(null, source, brightness, contrast, saturation, rotation, cropMode, flipHorizontal, flipVertical, filterMode) {
         value = null
         val input = source ?: return@produceState
