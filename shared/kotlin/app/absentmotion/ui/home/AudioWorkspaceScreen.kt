@@ -61,6 +61,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     val player = remember { MediaPlayer() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
         if (files.isNotEmpty()) {
+            files.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
             val existing = tracks.toSet()
             val added = files.filterNot { it in existing }
             if (tracks.isEmpty()) selected = 0
@@ -188,8 +189,34 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text("ДОБАВЛЕННЫЕ ФАЙЛЫ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 tracks.forEachIndexed { index, uri ->
-                    Button(onClick = { selected = index }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = if (index == selected) Am.Navy else Am.Card, contentColor = if (index == selected) Am.OnNavy else Am.HomeInk)) {
-                        Text(audioDisplayName(context, uri, index + 1), maxLines = 1)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(
+                            onClick = { selected = index },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = if (index == selected) Am.Navy else Am.Card, contentColor = if (index == selected) Am.OnNavy else Am.HomeInk),
+                        ) {
+                            Text(audioDisplayName(context, uri, index + 1), maxLines = 1)
+                        }
+                        Button(
+                            onClick = {
+                                val wasCurrent = index == selected
+                                tracks.removeAt(index)
+                                when {
+                                    tracks.isEmpty() -> {
+                                        selected = 0
+                                        runCatching { player.reset() }
+                                        prepared = false
+                                        playing = false
+                                        duration = 0
+                                        position = 0
+                                        title = "Аудиофайл не выбран"
+                                    }
+                                    index < selected -> selected -= 1
+                                    wasCurrent -> selected = index.coerceAtMost(tracks.lastIndex)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeMid),
+                        ) { Text("Убрать") }
                     }
                 }
             }
