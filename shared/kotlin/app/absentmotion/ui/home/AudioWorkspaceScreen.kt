@@ -343,6 +343,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
+                            if (playing && prepared) { runCatching { player.pause() }; playing = false; previewingTrim = false }
                             mixPlayers.forEach { runCatching { it.stop() }; runCatching { it.release() } }
                             mixPlayers.clear()
                             mixPreparedCount = 0
@@ -369,6 +370,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                                 mixStatus = "Все дорожки воспроизводятся одновременно"
                                             }
                                         }
+                                        layer.setOnCompletionListener { mixStatus = "Одна из дорожек завершилась" }
                                         layer.setOnErrorListener { _, what, extra ->
                                             mixPlayers.forEach { runCatching { it.stop() }; runCatching { it.release() } }
                                             mixPlayers.clear()
@@ -478,7 +480,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     }
                                 }
                             },
-                            enabled = index > 0,
+                            enabled = index > 0 && !mixPlaying && !mixPreparing,
                             colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
                         ) { Text("↑") }
                         Button(
@@ -494,7 +496,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     }
                                 }
                             },
-                            enabled = index < tracks.lastIndex,
+                            enabled = index < tracks.lastIndex && !mixPlaying && !mixPreparing,
                             colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
                         ) { Text("↓") }
                         Button(
@@ -516,6 +518,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     wasCurrent -> selected = index.coerceAtMost(tracks.lastIndex)
                                 }
                             },
+                            enabled = !mixPlaying && !mixPreparing,
                             colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeMid),
                         ) { Text("Убрать") }
                     }
