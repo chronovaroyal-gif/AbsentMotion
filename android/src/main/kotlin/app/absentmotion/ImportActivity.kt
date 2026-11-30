@@ -34,11 +34,11 @@ class ImportActivity : Activity() {
             return
         }
         val uris = when (intent.action) {
-            Intent.ACTION_SEND -> listOfNotNull(streamExtra()).ifEmpty { clipUris().take(1) }
-            Intent.ACTION_SEND_MULTIPLE -> streamExtras().ifEmpty { clipUris() }
-            Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+            Intent.ACTION_SEND -> listOfNotNull(streamExtra()) + clipUris()
+            Intent.ACTION_SEND_MULTIPLE -> streamExtras() + clipUris()
+            Intent.ACTION_VIEW -> listOfNotNull(intent.data) + clipUris()
             else -> emptyList()
-        }.filterNot(::isOwnPrivateFile)
+        }.distinct().filterNot(::isOwnPrivateFile)
         if (uris.isNotEmpty()) {
             val clip = ClipData.newRawUri("import", uris.first()).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
             ImportHandOff.start(uris.map { it.toString() }) { grant ->
