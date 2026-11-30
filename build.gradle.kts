@@ -15,7 +15,7 @@ plugins {
 // keeps the animation engine and editor implementation intact.
 val replaceKinetiFrameBrandMark by tasks.registering(Copy::class) {
     from(layout.projectDirectory.file(
-        "kinetiframe-app-resources/src/main/java/com/donnclab/kinetiframe/presentation/common/BrandMark.kt"
+        "nexcut-branding/BrandMark.kt"
     ))
     into(layout.projectDirectory.dir(
         "third_party/KinetiFrame/modules/presentation/src/main/java/com/donnclab/kinetiframe/presentation/common"
