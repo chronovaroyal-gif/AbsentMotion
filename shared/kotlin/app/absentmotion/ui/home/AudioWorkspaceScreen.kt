@@ -350,10 +350,25 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     ) { Text("Экспортировать") }
                 }
                 Button(
-                    onClick = { tracks.getOrNull(selected)?.let { handoffToNexCut(context, it, "audio/*") } },
-                    enabled = prepared,
+                    onClick = {
+                        val source = tracks.getOrNull(selected) ?: return@Button
+                        scope.launch {
+                            exportStatus = "Подготовка фрагмента для передачи…"
+                            runCatching {
+                                val shared = withContext(Dispatchers.IO) {
+                                    createNexCutShareUri(context, "Audio-trim.m4a") { file ->
+                                        file.createNewFile()
+                                        exportAudioSegment(context, source, Uri.fromFile(file), trimStart, trimEnd)
+                                    }
+                                }
+                                handoffToNexCut(context, shared, "audio/mp4")
+                                exportStatus = "Обрезанный фрагмент передан в NexCut Video"
+                            }.onFailure { exportStatus = it.message ?: "Не удалось передать фрагмент" }
+                        }
+                    },
+                    enabled = prepared && trimEnd - trimStart >= 250,
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
-                ) { Text("Передать аудио в NexCut Video") }
+                ) { Text("Передать фрагмент в Video") }
                 exportStatus?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 failure?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 Spacer(Modifier.height(8.dp))
