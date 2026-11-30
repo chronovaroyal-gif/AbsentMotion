@@ -1,10 +1,18 @@
 package app.absentmotion.ui.home
 
 import android.media.MediaPlayer
+import android.media.MediaExtractor
+import android.media.MediaMuxer
+import android.media.MediaCodec
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.FileDescriptor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +66,23 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var prepared by remember { mutableStateOf(false) }
     var continuePlaylist by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
+    var trimStart by remember { mutableIntStateOf(0) }
+    var trimEnd by remember { mutableIntStateOf(0) }
+    var exportStatus by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val player = remember { MediaPlayer() }
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { target ->
+        val source = tracks.getOrNull(selected)
+        if (target != null && source != null) {
+            scope.launch {
+                exportStatus = "Экспорт…"
+                exportStatus = runCatching {
+                    withContext(Dispatchers.IO) { exportAudioSegment(context, source, target, trimStart, trimEnd) }
+                    "Фрагмент сохранён в M4A"
+                }.getOrElse { "Ошибка экспорта: ${it.message ?: "не удалось обработать файл"}" }
+            }
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
         if (files.isNotEmpty()) {
             files.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
@@ -83,6 +107,9 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             player.setDataSource(context, tracks[selected])
             player.setOnPreparedListener {
                 duration = it.duration.coerceAtLeast(0)
+                trimStart = 0
+                trimEnd = it.duration.coerceAtLeast(0)
+                exportStatus = null
                 prepared = true
                 it.setVolume(volume, volume)
                 if (continuePlaylist) {
@@ -185,6 +212,13 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 }
                 Text("Громкость: ${(volume * 100).toInt()}%", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..1f)
+                Text("ОБРЕЗКА ФРАГМЕНТА", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Начало: ${time(trimStart)}", color = Am.HomeInk, fontSize = 12.sp)
+                Slider(value = trimStart.toFloat().coerceIn(0f, trimEnd.coerceAtLeast(1).toFloat()), onValueChange = { trimStart = it.toInt().coerceAtMost((trimEnd - 250).coerceAtLeast(0)) }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = prepared && duration > 0)
+                Text("Конец: ${time(trimEnd)}", color = Am.HomeInk, fontSize = 12.sp)
+                Slider(value = trimEnd.toFloat().coerceIn(trimStart.toFloat(), duration.coerceAtLeast(1).toFloat()), onValueChange = { trimEnd = it.toInt().coerceAtLeast(trimStart + 250).coerceAtMost(duration) }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = prepared && duration > 0)
+                Button(onClick = { exportPicker.launch("NexCut-Audio-trim.m4a") }, enabled = prepared && trimEnd - trimStart >= 250, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Экспортировать фрагмент") }
+                exportStatus?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 failure?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 Spacer(Modifier.height(8.dp))
                 Text("ДОБАВЛЕННЫЕ ФАЙЛЫ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -239,4 +273,54 @@ private fun audioDisplayName(context: android.content.Context, uri: Uri, index: 
 private fun time(ms: Int): String {
     val seconds = ms.coerceAtLeast(0) / 1000
     return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+}
+
+private fun exportAudioSegment(
+    context: android.content.Context,
+    source: Uri,
+    target: Uri,
+    startMs: Int,
+    endMs: Int,
+) {
+    require(endMs > startMs) { "Некорректный диапазон обрезки" }
+    val extractor = MediaExtractor()
+    var muxer: MediaMuxer? = null
+    var started = false
+    try {
+        extractor.setDataSource(context, source, null)
+        val audioTrack = (0 until extractor.trackCount).firstOrNull {
+            extractor.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+        } ?: throw IllegalArgumentException("В файле не найдена аудиодорожка")
+        val format = extractor.getTrackFormat(audioTrack)
+        extractor.selectTrack(audioTrack)
+        val pfd = context.contentResolver.openFileDescriptor(target, "w")
+            ?: throw IllegalStateException("Не удалось создать файл")
+        pfd.use { descriptor ->
+            muxer = MediaMuxer(descriptor.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val outputTrack = muxer!!.addTrack(format)
+            muxer!!.start()
+            started = true
+            val buffer = java.nio.ByteBuffer.allocate(1024 * 1024)
+            val info = MediaCodec.BufferInfo()
+            val startUs = startMs.coerceAtLeast(0).toLong() * 1000L
+            val endUs = endMs.toLong() * 1000L
+            extractor.seekTo(startUs, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+            while (true) {
+                buffer.clear()
+                val size = extractor.readSampleData(buffer, 0)
+                if (size < 0) break
+                val sampleTime = extractor.sampleTime
+                if (sampleTime < 0 || sampleTime > endUs) break
+                if (sampleTime >= startUs) {
+                    info.set(0, size, (sampleTime - startUs).coerceAtLeast(0L), extractor.sampleFlags)
+                    muxer!!.writeSampleData(outputTrack, buffer, info)
+                }
+                if (!extractor.advance()) break
+            }
+        }
+    } finally {
+        if (started) runCatching { muxer?.stop() }
+        runCatching { muxer?.release() }
+        runCatching { extractor.release() }
+    }
 }
