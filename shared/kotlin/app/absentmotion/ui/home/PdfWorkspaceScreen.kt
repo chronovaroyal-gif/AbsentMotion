@@ -213,6 +213,8 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
         }
     }
 
+    DisposableEffect(bitmap) { onDispose { bitmap?.recycle() } }
+
     Column(Modifier.fillMaxSize().background(Am.HomeBg)) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) {
