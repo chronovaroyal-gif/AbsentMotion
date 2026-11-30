@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +84,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var recordPaused by remember { mutableStateOf(false) }
     var recordStatus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val latestRecording by rememberUpdatedState(recording)
+    val latestRecorder by rememberUpdatedState(recorder)
     val player = remember { MediaPlayer() }
     val startRecording: () -> Unit = {
         runCatching {
@@ -143,8 +146,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
         onDispose {
             runCatching { player.stop() }
             player.release()
-            if (recording) runCatching { recorder?.stop() }
-            recorder?.release()
+            if (latestRecording) runCatching { latestRecorder?.stop() }
+            runCatching { latestRecorder?.release() }
         }
     }
     LaunchedEffect(tracks.toList(), selected) {
