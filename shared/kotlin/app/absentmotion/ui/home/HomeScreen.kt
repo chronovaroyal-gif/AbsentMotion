@@ -230,6 +230,7 @@ fun HomeScreen(
     var settingsOpen by remember { mutableStateOf(false) }
     var appsOpen by remember { mutableStateOf(false) }
     var photoTool by remember { mutableIntStateOf(0) }
+    var photoEdit by remember { mutableStateOf(false) }
     var audioTool by remember { mutableStateOf(false) }
     var audioStudio by remember { mutableStateOf(false) }
     var pdfTool by remember { mutableStateOf(false) }
@@ -364,11 +365,13 @@ fun HomeScreen(
                 onGraphics = { appsOpen = false; onOpenMotionGraphics() },
                 onPhotoConvert = { appsOpen = false; photoTool = 1 },
                 onPhotoEnhance = { appsOpen = false; photoTool = 2 },
+                onPhotoEdit = { appsOpen = false; photoEdit = true },
                 onAudioExtract = { appsOpen = false; audioTool = true },
                 onAudioStudio = { appsOpen = false; audioStudio = true },
                 onPdf = { appsOpen = false; pdfTool = true },
                 onRaw = { appsOpen = false; rawTool = true },
             )
+            if (photoEdit) PhotoWorkspaceScreen(onClose = { photoEdit = false })
             if (photoTool == 1) ConvertImageScreen { photoTool = 0 }
             if (photoTool == 2) EnhanceImageScreen { photoTool = 0 }
             if (audioTool) ExtractAudioScreen(onClose = { audioTool = false })
