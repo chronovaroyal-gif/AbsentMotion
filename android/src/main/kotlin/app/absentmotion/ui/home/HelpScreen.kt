@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
@@ -56,7 +55,6 @@ internal fun helpAllowed(url: String) = url.startsWith(HELP_ROOT) && !url.contai
 
 @Composable
 fun HelpScreen(page: String = "index.html", onClose: () -> Unit) {
-    val links = LocalUriHandler.current
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val tag = remember(configuration) { currentLanguage(context).tag }
@@ -65,7 +63,7 @@ fun HelpScreen(page: String = "index.html", onClose: () -> Unit) {
         val check: (String) -> Boolean = { path -> app.absentmotion.i18n.LanguagePacks.file(context, tag, path) != null || runCatching { context.assets.open(path).close() }.isSuccess }
         check
     }
-    val client = remember { HelpClient(tag, context.applicationContext) { url -> runCatching { links.openUri(url) } } }
+    val client = remember { HelpClient(tag, context.applicationContext) }
     var web by remember { mutableStateOf<WebView?>(null) }
     val dark = Am.Card.luminance() < 0.5f
     DisposableEffect(Unit) { onDispose { web?.destroy() } }
@@ -107,7 +105,7 @@ fun HelpScreen(page: String = "index.html", onClose: () -> Unit) {
     }
 }
 
-private class HelpClient(var tag: String, private val context: android.content.Context, private val openExternal: (String) -> Unit) : WebViewClient() {
+private class HelpClient(var tag: String, private val context: android.content.Context) : WebViewClient() {
     var clearHistory = false
 
     override fun onPageFinished(view: WebView, url: String) {
@@ -119,7 +117,6 @@ private class HelpClient(var tag: String, private val context: android.content.C
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url.toString()
         if (helpAllowed(url)) return false
-        if (request.url.scheme == "https") openExternal(url)
         return true
     }
 

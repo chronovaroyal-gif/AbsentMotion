@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -227,10 +226,8 @@ internal fun outdatedNow(settings: AppSettings): Outdated? {
 @Composable
 internal fun OutdatedHint(outdated: Outdated?, modifier: Modifier = Modifier) {
     outdated ?: return
-    val links = LocalUriHandler.current
     Column(modifier.fillMaxWidth()) {
         Text(stringResource(R.string.update_outdated, outdated.installed, outdated.newest), color = Am.Navy)
-        DialogPill(stringResource(R.string.update_download), Modifier.align(Alignment.End).padding(top = 8.dp), primary = false) { runCatching { links.openUri(outdated.link) } }
     }
 }
 
