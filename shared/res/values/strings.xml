@@ -130,8 +130,8 @@
     <string name="import_a_project_file">Import a project file</string>
     <string name="project_link_import">Import project from link</string>
     <string name="project_link_open_with">Open link with</string>
-    <string name="project_link_url">Alight Motion link or direct project URL</string>
-    <string name="project_link_alight">The Alight Motion package is unavailable. Check the share link and try again.</string>
+    <string name="project_link_url">Project link or direct URL</string>
+    <string name="project_link_alight">The project link could not be processed. Check it and try again.</string>
     <string name="project_link_web_page">This is a web page. Use a direct link to an exported project file.</string>
     <string name="project_link_too_large">The project file is too large to download.</string>
     <string name="version_history">Version history</string>
@@ -3000,7 +3000,7 @@
     <string name="project_link_qr_importing">Importing %1$s</string>
     <string name="project_link_qr_none">No Alight Motion or NexCut QR code in this picture</string>
     <string name="project_link_qr_picture">QR from a picture</string>
-    <string name="tools_importer">Alight Motion importer</string>
+    <string name="tools_importer">Project importer</string>
     <string name="tools_importer_about">Import projects from links and QR codes</string>
     <string name="media_fill_fill">Fill</string>
     <string name="media_fill_fit">Fit</string>
