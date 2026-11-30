@@ -82,6 +82,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                 val loaded = withContext(Dispatchers.IO) { decodePhoto(context, uri) }
                 if (loaded != null) {
                     source = loaded
+                    showOriginalPhoto = false
                     sourceName = uri.lastPathSegment?.substringAfterLast('/') ?: "Фото"
                     brightness = 0f
                     contrast = 1f
