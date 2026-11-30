@@ -85,7 +85,7 @@
         <activity
             android:name="io.github.rustys90.motionforge.MainActivity"
             android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:theme="@style/Theme.NexCut.MotionGraphics"
             android:windowSoftInputMode="adjustResize" />
 
         <provider
