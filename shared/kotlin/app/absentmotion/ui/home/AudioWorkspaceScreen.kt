@@ -923,6 +923,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             trackFadeInMs.clear()
                             trackFadeOutMs.clear()
                             soloTrackIndex = -1
+                            pendingProjectTrimStart = -1
+                            pendingProjectTrimEnd = -1
                             selected = 0
                             duration = 0
                             position = 0
@@ -1026,6 +1028,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 when {
                                     tracks.isEmpty() -> {
                                         selected = 0
+                                        pendingProjectTrimStart = -1
+                                        pendingProjectTrimEnd = -1
                                         runCatching { player.reset() }
                                         prepared = false
                                         playing = false
