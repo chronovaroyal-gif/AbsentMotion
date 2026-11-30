@@ -48,7 +48,6 @@ import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 import kotlin.math.min
 
 @Composable
