@@ -887,6 +887,41 @@ private fun exportAudioSegment(
 private fun createAudioRecorder(context: android.content.Context): MediaRecorder =
     if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
  
+private fun audioFadeMultiplier(positionMs: Int, durationMs: Int, fadeInMs: Int, fadeOutMs: Int): Float {
+    val duration = durationMs.coerceAtLeast(0)
+    if (duration == 0) return 1f
+    val fadeIn = fadeInMs.coerceIn(0, duration)
+    val fadeOut = fadeOutMs.coerceIn(0, (duration - fadeIn).coerceAtLeast(0))
+    val fadeInFactor = if (fadeIn > 0) positionMs.toFloat() / fadeIn else 1f
+    val fadeOutFactor = if (fadeOut > 0) (duration - positionMs).toFloat() / fadeOut else 1f
+    return minOf(fadeInFactor, fadeOutFactor, 1f).coerceIn(0f, 1f)
+}
+
+private fun audioGainNode(gain: Float, fadeInMs: Int, fadeOutMs: Int, durationMs: Int): XmlNode {
+    val duration = durationMs.coerceAtLeast(1)
+    val fadeIn = fadeInMs.coerceIn(0, duration)
+    val fadeOut = fadeOutMs.coerceIn(0, (duration - fadeIn).coerceAtLeast(0))
+    val inPoint = fadeIn.toFloat() / duration
+    val outPoint = (duration - fadeOut).toFloat() / duration
+    val keys = mutableListOf<XmlNode>()
+    fun key(at: Float, value: Float) {
+        keys += XmlNode(
+            "kf",
+            mapOf(
+                "t" to String.format(java.util.Locale.US, "%.6f", at.coerceIn(0f, 1f)),
+                "v" to value.toString(),
+            ),
+        )
+    }
+    if (fadeIn > 0) key(0f, 0f)
+    if (fadeIn > 0 || fadeOut > 0) key(inPoint, gain)
+    if (fadeOut > 0) {
+        if (outPoint > inPoint + 0.000001f) key(outPoint, gain)
+        key(1f, 0f)
+    }
+    return XmlNode("gain", mapOf("value" to gain.toString()), keys)
+}
+
 private fun audioDurationMs(context: android.content.Context, uri: Uri): Int {
     val extractor = MediaExtractor()
     return try {
@@ -910,6 +945,8 @@ private fun exportAudioMix(
     gains: List<Float>,
     muted: List<Boolean>,
     offsetsMs: List<Int>,
+    fadeInsMs: List<Int>,
+    fadeOutsMs: List<Int>,
     soloTrackIndex: Int,
     masterVolume: Float,
     target: Uri,
@@ -944,7 +981,7 @@ private fun exportAudioMix(
                         "startTime" to offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0).toString(),
                         "endTime" to (offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0).toLong() + durations[index].toLong()).coerceAtMost(Int.MAX_VALUE.toLong()).toString(),
                     ),
-                    listOf(XmlNode("gain", mapOf("value" to gain.toString()))),
+                    listOf(audioGainNode(gain, fadeInsMs.getOrElse(index) { 0 }, fadeOutsMs.getOrElse(index) { 0 }, durations[index])),
                 ),
             )
             scene = scene.add(layer)
