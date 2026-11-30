@@ -359,6 +359,27 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                     enabled = bitmap != null && error == null,
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
                 ) { Text("PDF") }
+                Button(
+                    onClick = {
+                        val page = bitmap ?: return@Button
+                        scope.launch {
+                            saveStatus = "Подготовка передачи страницы…"
+                            runCatching {
+                                val shared = withContext(Dispatchers.IO) {
+                                    createNexCutShareUri(context, "PDF-page.jpg") { file ->
+                                        file.outputStream().use { output ->
+                                            check(page.compress(Bitmap.CompressFormat.JPEG, 94, output)) { "Не удалось подготовить страницу" }
+                                        }
+                                    }
+                                }
+                                handoffToNexCut(context, shared, "image/jpeg")
+                                saveStatus = "Страница передана в NexCut Video"
+                            }.onFailure { saveStatus = it.message ?: "Не удалось передать страницу" }
+                        }
+                    },
+                    enabled = bitmap != null,
+                    colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                ) { Text("В NexCut Video") }
             }
             saveStatus?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), color = Am.HomeMid, fontSize = 12.sp) }
         }
