@@ -65,6 +65,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     val tracks = remember { mutableStateListOf<Uri>() }
     val trackGains = remember { mutableStateListOf<Float>() }
+    val trackMuted = remember { mutableStateListOf<Boolean>() }
     val mixPlayers = remember { mutableStateListOf<MediaPlayer>() }
     var mixPreparing by remember { mutableStateOf(false) }
     var mixPlaying by remember { mutableStateOf(false) }
@@ -149,6 +150,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             if (tracks.isEmpty()) selected = 0
             tracks.addAll(added)
             trackGains.addAll(List(added.size) { 1f })
+            trackMuted.addAll(List(added.size) { false })
         }
     }
     DisposableEffect(Unit) {
@@ -243,6 +245,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             if (file != null && file.exists() && file.length() > 0L) {
                                 tracks.add(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
                                 trackGains.add(1f)
+                                trackMuted.add(false)
                                 selected = tracks.lastIndex
                                 recordStatus = "Запись добавлена в список аудио"
                             } else {
@@ -367,7 +370,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                         mixPlayers.add(layer)
                                         layer.setOnPreparedListener { ready ->
                                             if (generation != mixGeneration) return@setOnPreparedListener
-                                            ready.setVolume(gains.getOrElse(index) { 1f }, gains.getOrElse(index) { 1f })
+                                            val gain = if (trackMuted.getOrNull(index) == true) 0f else gains.getOrElse(index) { 1f }
+                                            ready.setVolume(gain, gain)
                                             mixPreparedCount += 1
                                             if (mixPreparedCount == sources.size && generation == mixGeneration) {
                                                 mixPlayers.forEach { it.start() }
@@ -494,6 +498,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     tracks.add(index - 1, item)
                                     val gain = trackGains.removeAt(index)
                                     trackGains.add(index - 1, gain)
+                                    val muted = trackMuted.removeAt(index)
+                                    trackMuted.add(index - 1, muted)
                                     when (selected) {
                                         index -> selected = index - 1
                                         index - 1 -> selected = index
@@ -510,6 +516,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     tracks.add(index + 1, item)
                                     val gain = trackGains.removeAt(index)
                                     trackGains.add(index + 1, gain)
+                                    val muted = trackMuted.removeAt(index)
+                                    trackMuted.add(index + 1, muted)
                                     when (selected) {
                                         index -> selected = index + 1
                                         index + 1 -> selected = index
@@ -524,6 +532,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 val wasCurrent = index == selected
                                 tracks.removeAt(index)
                                 trackGains.removeAt(index)
+                                trackMuted.removeAt(index)
                                 when {
                                     tracks.isEmpty() -> {
                                         selected = 0
@@ -542,13 +551,24 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeMid),
                         ) { Text("Убрать") }
                     }
-                    Text("Громкость дорожки: ${(trackGains.getOrElse(index) { 1f } * 100).toInt()}%", color = Am.HomeMid, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Громкость дорожки: ${(trackGains.getOrElse(index) { 1f } * 100).toInt()}%", color = Am.HomeMid, fontSize = 11.sp)
+                        Button(onClick = {
+                            val muted = trackMuted.getOrNull(index) == true
+                            if (index in trackMuted.indices) trackMuted[index] = !muted
+                            val effectiveGain = if (!muted) 0f else trackGains.getOrElse(index) { 1f }
+                            mixPlayers.getOrNull(index)?.setVolume(effectiveGain, effectiveGain)
+                        }, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) {
+                            Text(if (trackMuted.getOrNull(index) == true) "Включить" else "Без звука")
+                        }
+                    }
                     Slider(
                         value = trackGains.getOrElse(index) { 1f },
                         onValueChange = { gain ->
                             if (index in trackGains.indices) {
                                 trackGains[index] = gain
-                                mixPlayers.getOrNull(index)?.setVolume(gain, gain)
+                                val effectiveGain = if (trackMuted.getOrNull(index) == true) 0f else gain
+                                mixPlayers.getOrNull(index)?.setVolume(effectiveGain, effectiveGain)
                             }
                         },
                         valueRange = 0f..1f,
