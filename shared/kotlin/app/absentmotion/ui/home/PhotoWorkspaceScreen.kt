@@ -200,16 +200,21 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                     Button(
                         onClick = {
                             val image = preview ?: return@Button
+                            val snapshot = image.copy(Bitmap.Config.ARGB_8888, false) ?: return@Button
                             scope.launch {
-                                message = "Подготовка PNG…"
-                                val bytes = withContext(Dispatchers.Default) {
-                                    ByteArrayOutputStream().use { output ->
-                                        check(image.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Не удалось обработать изображение" }
-                                        output.toByteArray()
+                                try {
+                                    message = "Подготовка PNG…"
+                                    val bytes = withContext(Dispatchers.Default) {
+                                        ByteArrayOutputStream().use { output ->
+                                            check(snapshot.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Не удалось обработать изображение" }
+                                            output.toByteArray()
+                                        }
                                     }
+                                    pendingPng = bytes
+                                    savePngPicker.launch("NexCut-Photo.png")
+                                } finally {
+                                    snapshot.recycle()
                                 }
-                                pendingPng = bytes
-                                savePngPicker.launch("NexCut-Photo.png")
                             }
                         },
                         modifier = Modifier.weight(1f),
@@ -219,16 +224,21 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                     Button(
                         onClick = {
                             val image = preview ?: return@Button
+                            val snapshot = image.copy(Bitmap.Config.ARGB_8888, false) ?: return@Button
                             scope.launch {
-                                message = "Подготовка JPEG…"
-                                val bytes = withContext(Dispatchers.Default) {
-                                    ByteArrayOutputStream().use { output ->
-                                        check(image.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось обработать изображение" }
-                                        output.toByteArray()
+                                try {
+                                    message = "Подготовка JPEG…"
+                                    val bytes = withContext(Dispatchers.Default) {
+                                        ByteArrayOutputStream().use { output ->
+                                            check(snapshot.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось обработать изображение" }
+                                            output.toByteArray()
+                                        }
                                     }
+                                    pendingJpeg = bytes
+                                    savePicker.launch("NexCut-Photo.jpg")
+                                } finally {
+                                    snapshot.recycle()
                                 }
-                                pendingJpeg = bytes
-                                savePicker.launch("NexCut-Photo.jpg")
                             }
                         },
                         modifier = Modifier.weight(1f),
@@ -240,19 +250,24 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                     Button(
                         onClick = {
                             val image = preview ?: return@Button
+                            val snapshot = image.copy(Bitmap.Config.ARGB_8888, false) ?: return@Button
                             scope.launch {
-                                message = "Подготовка передачи…"
-                                runCatching {
-                                    val shared = withContext(Dispatchers.IO) {
-                                        createNexCutShareUri(context, "Photo.jpg") { file ->
-                                            file.outputStream().use { output ->
-                                                check(image.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+                                try {
+                                    message = "Подготовка передачи…"
+                                    runCatching {
+                                        val shared = withContext(Dispatchers.IO) {
+                                            createNexCutShareUri(context, "Photo.jpg") { file ->
+                                                file.outputStream().use { output ->
+                                                    check(snapshot.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+                                                }
                                             }
                                         }
-                                    }
-                                    handoffToNexCut(context, shared, "image/jpeg")
-                                    message = "Фото передано в NexCut для дальнейшего монтажа"
-                                }.onFailure { message = it.message ?: "Не удалось передать фото" }
+                                        handoffToNexCut(context, shared, "image/jpeg")
+                                        message = "Фото передано в NexCut для дальнейшего монтажа"
+                                    }.onFailure { message = it.message ?: "Не удалось передать фото" }
+                                } finally {
+                                    snapshot.recycle()
+                                }
                             }
                         },
                         modifier = Modifier.weight(1f),
@@ -262,19 +277,24 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                     Button(
                         onClick = {
                             val image = preview ?: return@Button
+                            val snapshot = image.copy(Bitmap.Config.ARGB_8888, false) ?: return@Button
                             scope.launch {
-                                message = "Подготовка передачи в Graphics…"
-                                runCatching {
-                                    val shared = withContext(Dispatchers.IO) {
-                                        createNexCutShareUri(context, "Photo.jpg") { file ->
-                                            file.outputStream().use { output ->
-                                                check(image.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+                                try {
+                                    message = "Подготовка передачи в Graphics…"
+                                    runCatching {
+                                        val shared = withContext(Dispatchers.IO) {
+                                            createNexCutShareUri(context, "Photo.jpg") { file ->
+                                                file.outputStream().use { output ->
+                                                    check(snapshot.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+                                                }
                                             }
                                         }
-                                    }
-                                    handoffToNexCutGraphics(context, shared, "image/jpeg")
-                                    message = "Фото передано в NexCut Graphics"
-                                }.onFailure { message = it.message ?: "Не удалось передать фото" }
+                                        handoffToNexCutGraphics(context, shared, "image/jpeg")
+                                        message = "Фото передано в NexCut Graphics"
+                                    }.onFailure { message = it.message ?: "Не удалось передать фото" }
+                                } finally {
+                                    snapshot.recycle()
+                                }
                             }
                         },
                         modifier = Modifier.weight(1f),
