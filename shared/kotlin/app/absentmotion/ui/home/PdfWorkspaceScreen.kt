@@ -1,0 +1,145 @@
+package app.absentmotion.ui.home
+
+import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Image
+import app.absentmotion.platform.LocalContext
+import app.absentmotion.ui.theme.Am
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
+    val context = LocalContext.current
+    var uri by remember { mutableStateOf<Uri?>(null) }
+    var name by remember { mutableStateOf("") }
+    var pageIndex by remember { mutableIntStateOf(0) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { selected ->
+        if (selected != null) {
+            uri = selected
+            name = selected.lastPathSegment?.substringAfterLast('/') ?: "PDF"
+            pageIndex = 0
+            error = null
+        }
+    }
+    val document by produceState<PdfDocument?>(null, uri) {
+        value = null
+        val selected = uri ?: return@produceState
+        value = withContext(Dispatchers.IO) {
+            try {
+                val descriptor = context.contentResolver.openFileDescriptor(selected, "r")
+                    ?: error("Не удалось открыть файл")
+                val renderer = PdfRenderer(descriptor)
+                PdfDocument(descriptor, renderer)
+            } catch (failure: Throwable) {
+                error = failure.message ?: "Не удалось открыть PDF"
+                null
+            }
+        }
+    }
+    DisposableEffect(document) { onDispose { document?.close() } }
+    val totalPages = document?.renderer?.pageCount ?: 0
+    if (totalPages > 0 && pageIndex >= totalPages) pageIndex = totalPages - 1
+    val bitmap by produceState<Bitmap?>(null, document, pageIndex) {
+        value = null
+        val renderer = document?.renderer ?: return@produceState
+        value = withContext(Dispatchers.IO) {
+            val page = renderer.openPage(pageIndex)
+            try {
+                val scale = (1600f / page.width).coerceAtMost(3f)
+                Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).also {
+                    page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                }
+            } finally { page.close() }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(Am.HomeBg)) {
+        Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) {
+                Text("Назад")
+            }
+            Text("NexCut PDF", Modifier.weight(1f), color = Am.HomeInk, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) {
+                Text("Открыть")
+            }
+        }
+        if (uri == null) {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("PDF-документы", color = Am.HomeInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Открывайте PDF и просматривайте страницы прямо в NexCut.", color = Am.HomeMid, fontSize = 14.sp)
+                    Spacer(Modifier.height(18.dp))
+                    Button(onClick = { picker.launch(arrayOf("application/pdf")) }) { Text("Выбрать PDF") }
+                }
+            }
+        } else {
+            Text(name, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), color = Am.HomeMid, fontSize = 13.sp, maxLines = 1)
+            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card), contentAlignment = Alignment.Center) {
+                when {
+                    error != null -> Text(error.orEmpty(), color = Am.HomeInk, modifier = Modifier.padding(20.dp))
+                    bitmap != null -> Image(bitmap!!.asImageBitmap(), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
+                    else -> CircularProgressIndicator(color = Am.Navy)
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) }, enabled = pageIndex > 0) { Text("Назад") }
+                Spacer(Modifier.width(18.dp))
+                Text(if (totalPages > 0) "${pageIndex + 1} / $totalPages" else "—", color = Am.HomeInk, fontSize = 14.sp)
+                Spacer(Modifier.width(18.dp))
+                Button(onClick = { pageIndex = (pageIndex + 1).coerceAtMost(totalPages - 1) }, enabled = totalPages > 0 && pageIndex < totalPages - 1) { Text("Далее") }
+            }
+        }
+    }
+}
+
+private class PdfDocument(
+    private val descriptor: ParcelFileDescriptor,
+    val renderer: PdfRenderer,
+) : AutoCloseable {
+    override fun close() {
+        runCatching { renderer.close() }
+        runCatching { descriptor.close() }
+    }
+}
