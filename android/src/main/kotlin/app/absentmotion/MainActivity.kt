@@ -13,25 +13,41 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import app.absentmotion.platform.SystemBars
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberInfiniteTransition
+import androidx.compose.runtime.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -177,6 +193,7 @@ class MainActivity : ComponentActivity() {
     private var importFailed by mutableStateOf<String?>(null)
     private var engineProblem by mutableStateOf<String?>(null)
     private var problemShown by mutableStateOf(false)
+    private var startupReady by mutableStateOf(false)
     private var elementNav: ((String) -> Unit)? = null
     private var effectLanguage = ""
     internal var memoryLow: () -> Boolean = { false }
@@ -294,7 +311,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { androidx.compose.runtime.snapshotFlow { settings.openGl }.drop(1).collect { engine.restart() } }
         engine.fonts?.let { fonts -> lifecycleScope.launch { fonts.revision.collect { settings.uiFont?.takeIf { FontName.parse(it).source == "imported" && fonts.localFile(it) == null }?.let { settings.uiFont = null } } } }
         Updater.calm = ::updateCalm
-        lifecycleScope.launch { engineWorks() }
+        lifecycleScope.launch { engineWorks(); startupReady = true }
         firstRun = FirstRun.of(settings, TestHooks.onboarding(intent).takeIf { savedInstanceState == null })
         whatsNew = app.absentmotion.ui.home.WhatsNewNotes.pending(this, settings)
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Am.HomeBg.toArgb()))
@@ -385,8 +402,7 @@ class MainActivity : ComponentActivity() {
                         title = { Text(stringResource(R.string.project_link_open_with), color = Am.Navy) },
                         text = {
                             androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                                DialogPill(applicationInfo.loadLabel(packageManager).toString(), Modifier.fillMaxWidth()) { chooseLinkApp = null; projectLinkInput = link.toString() }
-                                DialogPill("Alight Motion", Modifier.fillMaxWidth()) { chooseLinkApp = null; openInAlight(link) }
+                                DialogPill("Импортировать в NexCut", Modifier.fillMaxWidth()) { chooseLinkApp = null; projectLinkInput = link.toString() }
                             }
                         },
                         confirmButton = { DialogPill(stringResource(R.string.cancel), primary = false) { chooseLinkApp = null } },
@@ -453,6 +469,7 @@ class MainActivity : ComponentActivity() {
                     homeFree = homeFree,
                     onOpen = ::open, onCloseEditor = ::closeEditor, onChanged = { projectsChanged++ },
                 )
+                if (!startupReady && open == null) NexCutStartupOverlay()
             }
         } }
         }
@@ -1024,5 +1041,89 @@ private fun DeskMenuRow(color: Color, menu: @androidx.compose.runtime.Composable
             Modifier.matchParentSize().background(Color.Black.copy(alpha = app.absentmotion.ui.home.DeskModals.ScrimAlpha * app.absentmotion.ui.home.DeskModals.fade))
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
         )
+    }
+}
+
+ 
+@Composable
+private fun NexCutStartupOverlay() {
+    val transition = rememberInfiniteTransition(label = "nexcut-startup")
+    val pulse by transition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1050, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "logo-pulse",
+    )
+    val orbit by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(animation = tween(2600, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "logo-orbit",
+    )
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0xFF101018)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val glow = size.minDimension * 0.44f
+            drawCircle(Color(0xFF7657D8).copy(alpha = 0.10f), radius = glow, center = Offset(size.width / 2f, size.height / 2f))
+        }
+        androidx.compose.foundation.layout.Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Canvas(
+                Modifier
+                    .width(92.dp)
+                    .height(92.dp)
+                    .graphicsLayer {
+                        scaleX = pulse
+                        scaleY = pulse
+                        rotationZ = orbit * 0.035f
+                    }
+            ) {
+                val inset = size.minDimension * 0.08f
+                drawRoundRect(
+                    color = Color(0xFF9A79F5),
+                    topLeft = Offset(inset, inset),
+                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                    cornerRadius = CornerRadius(size.minDimension * 0.22f),
+                )
+                val play = Path().apply {
+                    moveTo(size.width * 0.43f, size.height * 0.29f)
+                    lineTo(size.width * 0.70f, size.height * 0.50f)
+                    lineTo(size.width * 0.43f, size.height * 0.71f)
+                    close()
+                }
+                drawPath(play, Color.White)
+            }
+            Spacer(Modifier.height(22.dp))
+            Text(
+                text = "NexCut",
+                color = Color.White,
+                fontSize = 31.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.8).sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "ТВОРЧЕСТВО БЕЗ ГРАНИЦ",
+                color = Color(0xFFAAA2C4),
+                fontSize = 10.sp,
+                letterSpacing = 2.2.sp,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(30.dp))
+            androidx.compose.material3.CircularProgressIndicator(
+                modifier = Modifier.width(22.dp).height(22.dp),
+                color = Color(0xFF9A79F5),
+                strokeWidth = 2.dp,
+            )
+        }
     }
 }
