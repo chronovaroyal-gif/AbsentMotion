@@ -145,7 +145,7 @@ object JsonIO {
             shapeKind = runCatching { ShapeKind.valueOf(o.optString("shapeKind", "RECTANGLE")) }.getOrDefault(ShapeKind.RECTANGLE),
             shapeWidth = o.optDouble("shapeWidth", 640.0).toFloat().coerceIn(8f, 8192f),
             shapeHeight = o.optDouble("shapeHeight", 400.0).toFloat().coerceIn(8f, 8192f),
-            pathData = o.optString("pathData", Layer().pathData).take(16_384),
+            pathData = o.optString("pathData", "M 320 40 L 390 160 L 520 180 L 420 270 L 450 390 L 320 330 L 190 390 L 220 270 L 120 180 L 250 160 Z").take(16_384),
             mediaPath = if (o.has("mediaPath") && !o.isNull("mediaPath")) o.optString("mediaPath") else null,
             mediaStartMs = o.optLong("mediaStartMs", 0L),
             mediaDurationMs = o.optLong("mediaDurationMs", 0L),
