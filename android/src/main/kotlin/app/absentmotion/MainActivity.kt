@@ -354,6 +354,7 @@ class MainActivity : ComponentActivity() {
                                 onHistory = { historyFor = Triple(it.id, it.title, it.damaged) }, onCollect = ::collectMedia, changes = projectsChanged, engine = { engine },
                                 onImportLink = { if (!opening && !openingProject) projectLinkInput = "" },
                                 onOpenAnimation = { startActivity(Intent(this@MainActivity, com.donnclab.kinetiframe.MainActivity::class.java)) },
+                                onOpenMotionGraphics = { startActivity(Intent(this@MainActivity, io.github.rustys90.motionforge.MainActivity::class.java)) },
                             )
                         }
                         editingTemplate?.let { id ->
