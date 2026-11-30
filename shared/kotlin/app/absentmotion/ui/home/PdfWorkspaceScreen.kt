@@ -319,6 +319,7 @@ private class PdfDocument(
     }
 }
 
+
 private fun exportWholePdf(
     renderer: PdfRenderer,
     editedPageIndex: Int,
@@ -330,45 +331,46 @@ private fun exportWholePdf(
     try {
         for (index in 0 until renderer.pageCount) {
             val page = renderer.openPage(index)
-            var bitmap: Bitmap? = null
             try {
                 val scale = min(1800f / page.width, 2400f / page.height).coerceAtMost(2f)
                 val width = (page.width * scale).toInt().coerceAtLeast(1)
                 val height = (page.height * scale).toInt().coerceAtLeast(1)
-                bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                if (index == editedPageIndex && editedPageRotation != 0) {
-                    val rotated = Bitmap.createBitmap(
-                        bitmap, 0, 0, bitmap.width, bitmap.height,
-                        Matrix().apply { postRotate(editedPageRotation.toFloat()) }, true,
-                    )
-                    bitmap.recycle()
-                    bitmap = rotated
-                }
-                if (index == editedPageIndex && annotation.isNotBlank()) {
-                    val source = bitmap
-                    val annotated = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
-                    val canvas = AndroidCanvas(annotated)
-                    canvas.drawBitmap(source, 0f, 0f, null)
-                    val textSize = (source.width / 28f).coerceIn(18f, 72f)
-                    val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 220 }
-                    val foreground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = Color.BLACK
-                        this.textSize = textSize
-                        typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                var pageBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                try {
+                    page.render(pageBitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    if (index == editedPageIndex && editedPageRotation != 0) {
+                        val rotated = Bitmap.createBitmap(
+                            pageBitmap, 0, 0, pageBitmap.width, pageBitmap.height,
+                            Matrix().apply { postRotate(editedPageRotation.toFloat()) }, true,
+                        )
+                        pageBitmap.recycle()
+                        pageBitmap = rotated
                     }
-                    val baseline = source.height - textSize * 0.65f
-                    canvas.drawRect(0f, baseline - textSize * 1.25f, source.width.toFloat(), source.height.toFloat(), background)
-                    canvas.drawText(annotation.take(120), 18f, baseline, foreground)
-                    source.recycle()
-                    bitmap = annotated
+                    if (index == editedPageIndex && annotation.isNotBlank()) {
+                        val annotated = Bitmap.createBitmap(pageBitmap.width, pageBitmap.height, Bitmap.Config.ARGB_8888)
+                        val canvas = AndroidCanvas(annotated)
+                        canvas.drawBitmap(pageBitmap, 0f, 0f, null)
+                        val textSize = (pageBitmap.width / 28f).coerceIn(18f, 72f)
+                        val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 220 }
+                        val foreground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = Color.BLACK
+                            this.textSize = textSize
+                            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                        }
+                        val baseline = pageBitmap.height - textSize * 0.65f
+                        canvas.drawRect(0f, baseline - textSize * 1.25f, pageBitmap.width.toFloat(), pageBitmap.height.toFloat(), background)
+                        canvas.drawText(annotation.take(120), 18f, baseline, foreground)
+                        pageBitmap.recycle()
+                        pageBitmap = annotated
+                    }
+                    val info = android.graphics.pdf.PdfDocument.PageInfo.Builder(pageBitmap.width, pageBitmap.height, index + 1).create()
+                    val outputPage = pdf.startPage(info)
+                    outputPage.canvas.drawBitmap(pageBitmap, 0f, 0f, null)
+                    pdf.finishPage(outputPage)
+                } finally {
+                    pageBitmap.recycle()
                 }
-                val info = android.graphics.pdf.PdfDocument.PageInfo.Builder(bitmap.width, bitmap.height, index + 1).create()
-                val outputPage = pdf.startPage(info)
-                outputPage.canvas.drawBitmap(bitmap, 0f, 0f, null)
-                pdf.finishPage(outputPage)
             } finally {
-                bitmap?.recycle()
                 page.close()
             }
         }
