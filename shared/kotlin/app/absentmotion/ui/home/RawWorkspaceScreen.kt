@@ -45,7 +45,8 @@ import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayInputStream
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import java.io.ByteArrayOutputStream
 
 private data class RawInfo(val bitmap: Bitmap?, val camera: String, val lens: String, val iso: String, val exposure: String, val aperture: String, val dimensions: String, val warning: String?)
@@ -57,6 +58,8 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
     var exposure by remember { mutableStateOf(0f) }
     var contrast by remember { mutableStateOf(1f) }
     var status by remember { mutableStateOf<String?>(null) }
+    var pendingJpeg by remember { mutableStateOf<ByteArray?>(null) }
+    val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             source = uri
@@ -68,8 +71,18 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
     }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { uri ->
         val selected = source
-        if (uri != null && selected != null) {
-            status = "Подготовка JPEG…"
+        val bytes = pendingJpeg
+        if (uri != null && bytes != null) {
+            scope.launch {
+                status = runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri, "w")?.use { it.write(bytes) }
+                            ?: throw IllegalStateException("Не удалось создать файл")
+                    }
+                    "JPEG сохранён"
+                }.getOrElse { it.message ?: "Ошибка сохранения" }
+                pendingJpeg = null
+            }
         }
     }
     val info by produceState<RawInfo?>(null, source) {
@@ -78,8 +91,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
         value = withContext(Dispatchers.IO) {
             try {
                 val exif = context.contentResolver.openInputStream(uri)?.use { ExifInterface(it) }
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                val preview = exif?.thumbnailBitmap ?: bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                val preview = exif?.thumbnailBitmap ?: context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
                 RawInfo(
                     preview,
                     listOfNotNull(exif?.getAttribute(ExifInterface.TAG_MAKE), exif?.getAttribute(ExifInterface.TAG_MODEL)).joinToString(" ").ifBlank { "Не указана" },
@@ -147,9 +159,8 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     val rendered = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
                     android.graphics.Canvas(rendered).drawBitmap(bitmap, 0f, 0f, paint)
                     rendered.compress(Bitmap.CompressFormat.JPEG, 95, output)
-                    val bytes = output.toByteArray()
-                    status = "Подготовлено ${bytes.size} байт JPEG. Выберите место сохранения."
-                    pendingJpeg = bytes
+                    pendingJpeg = output.toByteArray()
+                    status = "Выберите место сохранения JPEG."
                     saver.launch("NexCut-RAW-preview.jpg")
                 }, enabled = info?.bitmap != null) { Text("Экспорт JPEG") }
             }
