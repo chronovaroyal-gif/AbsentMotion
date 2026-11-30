@@ -296,25 +296,35 @@ private fun exportAudioSegment(
             ?: throw IllegalStateException("Не удалось создать файл")
         pfd.use { descriptor ->
             muxer = MediaMuxer(descriptor.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            val outputTrack = muxer!!.addTrack(format)
-            muxer!!.start()
-            started = true
-            val buffer = java.nio.ByteBuffer.allocate(1024 * 1024)
-            val info = MediaCodec.BufferInfo()
-            val startUs = startMs.coerceAtLeast(0).toLong() * 1000L
-            val endUs = endMs.toLong() * 1000L
-            extractor.seekTo(startUs, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
-            while (true) {
-                buffer.clear()
-                val size = extractor.readSampleData(buffer, 0)
-                if (size < 0) break
-                val sampleTime = extractor.sampleTime
-                if (sampleTime < 0 || sampleTime > endUs) break
-                if (sampleTime >= startUs) {
-                    info.set(0, size, (sampleTime - startUs).coerceAtLeast(0L), extractor.sampleFlags)
-                    muxer!!.writeSampleData(outputTrack, buffer, info)
+            try {
+                val outputTrack = muxer!!.addTrack(format)
+                muxer!!.start()
+                started = true
+                val buffer = java.nio.ByteBuffer.allocate(1024 * 1024)
+                val info = MediaCodec.BufferInfo()
+                val startUs = startMs.coerceAtLeast(0).toLong() * 1000L
+                val endUs = endMs.toLong() * 1000L
+                var writtenSamples = 0
+                extractor.seekTo(startUs, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+                while (true) {
+                    buffer.clear()
+                    val size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) break
+                    val sampleTime = extractor.sampleTime
+                    if (sampleTime < 0 || sampleTime > endUs) break
+                    if (sampleTime >= startUs) {
+                        info.set(0, size, (sampleTime - startUs).coerceAtLeast(0L), extractor.sampleFlags)
+                        muxer!!.writeSampleData(outputTrack, buffer, info)
+                        writtenSamples += 1
+                    }
+                    if (!extractor.advance()) break
                 }
-                if (!extractor.advance()) break
+                check(writtenSamples > 0) { "В выбранном диапазоне нет аудиоданных" }
+            } finally {
+                if (started) runCatching { muxer?.stop() }
+                runCatching { muxer?.release() }
+                muxer = null
+                started = false
             }
         }
     } finally {
