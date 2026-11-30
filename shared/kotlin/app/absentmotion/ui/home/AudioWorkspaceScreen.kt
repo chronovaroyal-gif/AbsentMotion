@@ -478,7 +478,26 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                                     scope.launch {
                                                         val waitMs = offsets.getOrElse(playerIndex) { 0 }.coerceAtLeast(0)
                                                         if (waitMs > 0) delay(waitMs.toLong())
-                                                        if (generation == mixGeneration && mixPlaying) runCatching { active.start() }
+                                                        if (generation != mixGeneration || !mixPlaying) return@launch
+                                                        runCatching { active.start() }
+                                                        while (generation == mixGeneration && mixPlaying) {
+                                                            if (!runCatching { active.isPlaying }.getOrDefault(false)) break
+                                                            val currentMs = runCatching { active.currentPosition }.getOrDefault(0)
+                                                            val lengthMs = runCatching { active.duration }.getOrDefault(0)
+                                                            val isMuted = trackMuted.getOrNull(playerIndex) == true
+                                                            val isSoloedOut = soloTrackIndex >= 0 && soloTrackIndex != playerIndex
+                                                            val baseGain = if (isMuted || isSoloedOut) 0f
+                                                                else trackGains.getOrElse(playerIndex) { 1f } * mixMasterVolume
+                                                            val fade = audioFadeMultiplier(
+                                                                currentMs,
+                                                                lengthMs,
+                                                                trackFadeInMs.getOrElse(playerIndex) { 0 },
+                                                                trackFadeOutMs.getOrElse(playerIndex) { 0 },
+                                                            )
+                                                            val effective = (baseGain * fade).coerceIn(0f, 1f)
+                                                            runCatching { active.setVolume(effective, effective) }
+                                                            delay(40)
+                                                        }
                                                     }
                                                 }
                                             }
@@ -762,6 +781,22 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                         onValueChange = { offset -> if (index in trackOffsetsMs.indices) trackOffsetsMs[index] = offset.toInt() },
                         valueRange = 0f..60_000f,
                         steps = 59,
+                        enabled = !mixPlaying && !mixPreparing,
+                    )
+                    Text("Плавное появление: ${time(trackFadeInMs.getOrElse(index) { 0 })}", color = Am.HomeMid, fontSize = 11.sp)
+                    Slider(
+                        value = trackFadeInMs.getOrElse(index) { 0 }.toFloat(),
+                        onValueChange = { value -> if (index in trackFadeInMs.indices) trackFadeInMs[index] = value.toInt() },
+                        valueRange = 0f..5_000f,
+                        steps = 49,
+                        enabled = !mixPlaying && !mixPreparing,
+                    )
+                    Text("Плавное затухание: ${time(trackFadeOutMs.getOrElse(index) { 0 })}", color = Am.HomeMid, fontSize = 11.sp)
+                    Slider(
+                        value = trackFadeOutMs.getOrElse(index) { 0 }.toFloat(),
+                        onValueChange = { value -> if (index in trackFadeOutMs.indices) trackFadeOutMs[index] = value.toInt() },
+                        valueRange = 0f..5_000f,
+                        steps = 49,
                         enabled = !mixPlaying && !mixPreparing,
                     )
                     }
