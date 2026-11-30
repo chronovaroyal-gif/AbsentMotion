@@ -99,6 +99,7 @@ object JsonIO {
         o.put("shapeKind", l.shapeKind.name)
         o.put("shapeWidth", l.shapeWidth.toDouble())
         o.put("shapeHeight", l.shapeHeight.toDouble())
+        o.put("pathData", l.pathData)
         if (l.mediaPath != null) o.put("mediaPath", l.mediaPath)
         o.put("mediaStartMs", l.mediaStartMs)
         o.put("mediaDurationMs", l.mediaDurationMs)
@@ -142,8 +143,9 @@ object JsonIO {
             textSizeSp = o.optDouble("textSizeSp", 96.0).toFloat(),
             fontName = o.optString("fontName", "sans-serif"),
             shapeKind = runCatching { ShapeKind.valueOf(o.optString("shapeKind", "RECTANGLE")) }.getOrDefault(ShapeKind.RECTANGLE),
-            shapeWidth = o.optDouble("shapeWidth", 640.0).toFloat(),
-            shapeHeight = o.optDouble("shapeHeight", 400.0).toFloat(),
+            shapeWidth = o.optDouble("shapeWidth", 640.0).toFloat().coerceIn(8f, 8192f),
+            shapeHeight = o.optDouble("shapeHeight", 400.0).toFloat().coerceIn(8f, 8192f),
+            pathData = o.optString("pathData", Layer().pathData).take(16_384),
             mediaPath = if (o.has("mediaPath") && !o.isNull("mediaPath")) o.optString("mediaPath") else null,
             mediaStartMs = o.optLong("mediaStartMs", 0L),
             mediaDurationMs = o.optLong("mediaDurationMs", 0L),
