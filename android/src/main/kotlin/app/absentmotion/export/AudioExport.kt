@@ -57,6 +57,7 @@ internal fun wavHeader(rate: Int, channels: Int, bits: Int, dataBytes: Long): By
     require(dataBytes in 0..(0xFFFFFFFFL - 36)) { "PCM WAV data exceeds the RIFF size limit" }
     val bytesPerSample = bits / 8
     val blockAlign = channels * bytesPerSample
+    require(dataBytes % blockAlign == 0L) { "PCM WAV data must contain complete sample frames" }
     val byteRate = rate.toLong() * blockAlign
     require(byteRate <= Int.MAX_VALUE) { "PCM WAV byte rate is too large" }
     val data = dataBytes.toInt()
