@@ -192,6 +192,8 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                         enabled = preview != null,
                         colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
                     ) { Text("Сохранить JPEG") }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
                             val image = preview ?: return@Button
