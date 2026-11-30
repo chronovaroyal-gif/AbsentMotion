@@ -359,6 +359,25 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                 Button(onClick = { pageRotation = (pageRotation + 90) % 360; if (currentSourcePage >= 0) pageRotations[currentSourcePage] = pageRotation }, enabled = bitmap != null) { Text("Повернуть 90°") }
                 Button(
                     onClick = {
+                        if (currentSourcePage >= 0) {
+                            pageRotations.remove(currentSourcePage)
+                            pageAnnotations.remove(currentSourcePage)
+                            pageAnnotationColors.remove(currentSourcePage)
+                            pageAnnotationSizes.remove(currentSourcePage)
+                            pageAnnotationBackgrounds.remove(currentSourcePage)
+                        }
+                        pageRotation = 0
+                        appliedAnnotation = ""
+                        annotationText = ""
+                        annotationColor = Color.BLACK
+                        annotationBackground = Color.WHITE
+                        annotationSize = 36f
+                        saveStatus = "Изменения текущей страницы сброшены"
+                    },
+                    enabled = currentSourcePage >= 0,
+                ) { Text("Сбросить страницу") }
+                Button(
+                    onClick = {
                         val page = bitmap ?: return@Button
                         val output = ByteArrayOutputStream()
                         if (page.compress(Bitmap.CompressFormat.PNG, 100, output)) {
