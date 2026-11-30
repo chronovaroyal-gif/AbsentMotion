@@ -864,8 +864,13 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     if (index in trackFadeInMs.indices) trackFadeInMs[index] = 0
                                     if (index in trackFadeOutMs.indices) trackFadeOutMs[index] = 0
                                     if (soloTrackIndex == index) soloTrackIndex = -1
-                                    val effective = if (soloTrackIndex >= 0 && soloTrackIndex != index) 0f else mixMasterVolume
-                                    mixPlayers.getOrNull(index)?.setVolume(effective, effective)
+                                    mixPlayers.forEachIndexed { playerIndex, active ->
+                                        val muted = trackMuted.getOrNull(playerIndex) == true
+                                        val soloedOut = soloTrackIndex >= 0 && soloTrackIndex != playerIndex
+                                        val effective = if (muted || soloedOut) 0f
+                                            else trackGains.getOrElse(playerIndex) { 1f } * mixMasterVolume
+                                        runCatching { active.setVolume(effective, effective) }
+                                    }
                                 },
                                 enabled = !mixPreparing && !mixPlaying,
                                 colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
