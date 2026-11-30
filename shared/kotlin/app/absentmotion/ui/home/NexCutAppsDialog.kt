@@ -49,7 +49,7 @@ internal fun NexCutAppsDialog(
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 AppChoice("NexCut Video", "Профессиональный видеомонтаж", "play", onVideo)
                 AppChoice("NexCut Motion", "2D-анимация и работа с костями", "motion", onMotion)
-                AppChoice("NexCut Graphics", "Векторная графика и слои", "layers", onGraphics)
+                AppChoice("NexCut Graphics", "Композиции, слои, ключевые кадры и экспорт", "layers", onGraphics)
                 AppChoice("NexCut Photo", "Редактирование и конвертация фото", "image", { photoOptions = true })
                 AppChoice("NexCut Audio", "Запись, монтаж и обработка звука", "audio", { audioOptions = true })
                 AppChoice("NexCut PDF", "Просмотр и работа с PDF-документами", "document", onPdf)
