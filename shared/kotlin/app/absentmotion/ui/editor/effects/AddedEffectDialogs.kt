@@ -246,36 +246,9 @@ internal class AddedEffectImport(private val context: Context, private val getEn
     }
 
     private suspend fun offerMissing(uses: List<AddedEffectUse>) {
-        while (!sessionAllowed && sessionIndex == null) {
-            if (ask(missingPrompt(uses, look = true)) != ProjectEffectAnswer.Look) return
-            if (ask(ProjectEffectPrompt.Consent) == ProjectEffectAnswer.Add) sessionAllowed = true
-        }
-        val cached = sessionIndex
-        var current = cached ?: fetchIndex() ?: return
-        if (cached != null && current.effectPacks(uses).values.flatten().mapTo(hashSetOf()) { it.id }.size < uses.map { it.id }.toSet().size) {
-            current = fetchIndex() ?: current
-        }
-        val matching = current.effectPacks(uses)
-        val applicable = matching.values.flatten().mapTo(hashSetOf()) { it.id }
-        val unresolved = uses.filter { it.id !in applicable }
-        val blocked = unresolved.filter { use ->
-            current.unavailableEffects.any { item -> item.matches(use) || item.name == use.pack }
-        }
-        val unavailable = unresolved.filter { use ->
-            use.pack != null && (current.items + current.unavailableEffects).none { it.kind == CommunityKind.Effect && it.name == use.pack }
-        }
-        val notes = buildList {
-            if (current.tooNew) add(txt(R.string.added_effect_community_update))
-            if (blocked.isNotEmpty()) add(packMessage(blocked.joinToString(", ") { it.name }, R.string.added_effect_community_update))
-            if (unavailable.isNotEmpty()) add(packMessage(unavailable.joinToString(", ") { it.name }, R.string.added_effect_community_unavailable))
-        }
-        if (notes.isNotEmpty()) ask(ProjectEffectPrompt.Notice(notes))
-        if (matching.isNotEmpty()) {
-            val offered = ProjectEffectPrompt.Packs(matching, uses.any(::hasInstalled))
-            if (ask(offered) != ProjectEffectAnswer.Add || !installPacks(matching)) return
-        }
-        val remaining = uses.filter(::isMissing)
-        if (remaining.isNotEmpty()) ask(missingPrompt(remaining, look = false))
+        // Keep missing-effect recovery local: import an effect file or continue
+        // without it. NexCut does not contact an external community pack service.
+        if (uses.isNotEmpty()) ask(missingPrompt(uses, look = false))
     }
 
     private suspend fun fetchIndex(): CommunityIndex? =

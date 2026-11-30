@@ -102,11 +102,8 @@ private val Levels = listOf(
     Triple(CompressLevel.Low, R.string.compress_level_low, R.string.compress_level_low_about),
     Triple(CompressLevel.Medium, R.string.compress_level_medium, R.string.compress_level_medium_about),
     Triple(CompressLevel.High, R.string.compress_level_high, R.string.compress_level_high_about),
-    Triple(CompressLevel.Discord, R.string.compress_level_discord, R.string.compress_level_discord_about),
     Triple(CompressLevel.Custom, R.string.compress_level_custom, R.string.compress_level_custom_about),
 )
-
-private val DiscordNames = listOf(R.string.compress_discord_free, R.string.compress_discord_basic, R.string.compress_discord_nitro)
 
 @Composable
 internal fun CompressScreen(initial: android.net.Uri? = null, onClose: () -> Unit) {
@@ -207,10 +204,6 @@ internal fun CompressScreen(initial: android.net.Uri? = null, onClose: () -> Uni
         SectionTitle(stringResource(R.string.compress_how_small))
         for ((value, title, about) in Levels) {
             ChoiceRow(stringResource(title), stringResource(about), level == value, enabled = !running) { change { level = value } }
-        }
-        if (level == CompressLevel.Discord) {
-            Spacer(Modifier.height(4.dp))
-            Chips(DiscordNames.map { stringResource(it) }, discord.ordinal, !running) { i -> change { discord = DiscordLimit.entries[i] } }
         }
         if (level == CompressLevel.Custom) CustomPanel(source?.video != false, custom, !running) { next -> change { custom = next } }
         Spacer(Modifier.height(24.dp))

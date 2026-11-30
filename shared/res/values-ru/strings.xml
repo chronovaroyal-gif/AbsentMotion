@@ -205,8 +205,8 @@
     <string name="settings_about">О приложении</string>
     <string name="settings_report_issue">Сообщить о проблеме</string>
     <string name="settings_suggest_feature">Предложить функцию</string>
-    <string name="join_discord">Присоединиться к Discord</string>
-    <string name="alight_reimport_tip">Старый импорт из Alight Motion: импортируйте его заново из Alight Motion, чтобы получить актуальный вид.</string>
+    <string name="join_discord">Поддержка NexCut</string>
+    <string name="alight_reimport_tip">Старый совместимый проект: импортируйте его повторно, чтобы обновить отображение.</string>
     <string name="settings_help">Справка</string>
     <string name="tutorial_settings_start">Начать обучение</string>
     <string name="tutorial_settings_continue">Продолжить обучение</string>
@@ -598,12 +598,12 @@
     <string name="home_new_project">Новый проект</string>
     <string name="home_back">Назад</string>
     <string name="home_tab_tools">Инструменты</string>
-    <string name="home_tab_community">Сообщество</string>
+    <string name="home_tab_community">Библиотека</string>
     <string name="community_error_title">Не удаётся подключиться к библиотеке сообщества</string>
     <string name="community_error_note">Проверьте подключение к интернету и попробуйте снова.</string>
     <string name="community_try_again">Попробовать снова</string>
     <string name="community_ask_title">Открыть Сообщество?</string>
-    <string name="community_ask_note">Вкладка «Сообщество» подключается к интернету, чтобы загрузить общие проекты, пресеты и эффекты с GitHub. Ничего не загружается, пока вы не нажмёте «Подключиться».</string>
+    <string name="community_ask_note">Раздел библиотеки загружает дополнительные материалы NexCut только после вашего подтверждения.</string>
     <string name="community_ask_button">Подключиться</string>
     <string name="community_too_new">Обновите NexCut, чтобы увидеть библиотеку сообщества</string>
     <string name="community_filter_projects">Проекты</string>
@@ -846,8 +846,8 @@
     <string name="report_button">Копировать и сообщить</string>
     <string name="report_title">Копировать и сообщить</string>
     <string name="report_copied">Данные скопированы. Вставьте их в сообщение об ошибке.</string>
-    <string name="report_github">Обращение на GitHub</string>
-    <string name="report_discord">Discord</string>
+    <string name="report_github">Отправить отчёт</string>
+    <string name="report_discord">Поддержка NexCut</string>
     <string name="report_form">Форма сообщения об ошибке</string>
     <string name="report_open_failed">Не удалось открыть проект.</string>
     <string name="safety_open_failed_with_history">Файл проекта отсутствует или повреждён, поэтому ничего не изменено. Вы можете вернуть более раннюю версию из истории версий.</string>
@@ -2550,8 +2550,8 @@
     <string name="tools_downloader_intro">Скачивает видео и картинки из YouTube, Instagram, TikTok и других соцсетей прямо в галерею. Нужно один раз загрузить дополнение на %1$d МБ.</string>
     <string name="tools_download_progress">Загрузка %1$d%%</string>
     <string name="tools_more">В будущих обновлениях появятся новые инструменты...</string>
-    <string name="tools_suggestions">Есть предложения по инструментам? Поделитесь ими на %1$s, через %2$s или в %3$s!</string>
-    <string name="tools_github">GitHub</string>
+    <string name="tools_suggestions">Предложения по новым инструментам будут учтены в будущих обновлениях NexCut.</string>
+    <string name="tools_github">Материалы NexCut</string>
     <string name="tools_form">форму</string>
     <string name="effectbrowser_favorite_preset">Добавить пресет в избранное</string>
     <string name="effectbrowser_favorite_empty">Здесь появится избранное</string>
@@ -3056,7 +3056,7 @@
     <string name="project_link_qr_gallery">QR из галереи</string>
     <string name="project_link_qr_import_count">Импортировать (%1$d)</string>
     <string name="project_link_qr_importing">Импорт: %1$s</string>
-    <string name="project_link_qr_none">На этом изображении нет QR-кода Alight Motion или NexCut</string>
+    <string name="project_link_qr_none">На изображении нет QR-кода NexCut</string>
     <string name="project_link_qr_picture">QR с изображения</string>
     <string name="tools_importer">Импорт проектов</string>
     <string name="tools_importer_about">Импорт проектов по ссылкам и QR-кодам</string>
