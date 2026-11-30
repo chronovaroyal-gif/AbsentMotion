@@ -71,6 +71,7 @@ class AudioWritersTest {
             { wavHeader(0, 2, 24, 0) },
             { wavHeader(48000, 8, 24, 0) },
             { wavHeader(48000, 2, 20, 0) },
+            { wavHeader(48000, 2, 24, 4) },
             { wavHeader(48000, 2, 24, 0x1_0000_0000L) },
         )) {
             var rejected = false
