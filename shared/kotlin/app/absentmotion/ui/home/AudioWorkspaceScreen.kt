@@ -220,7 +220,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
         if (files.isNotEmpty()) {
             files.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
             val existing = tracks.toSet()
-            val added = files.filterNot { it in existing }
+            val availableSlots = (64 - tracks.size).coerceAtLeast(0)
+            val added = files.filterNot { it in existing }.take(availableSlots)
             if (tracks.isEmpty()) selected = 0
             tracks.addAll(added)
             trackGains.addAll(List(added.size) { 1f })
@@ -228,6 +229,9 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             trackOffsetsMs.addAll(List(added.size) { 0 })
             trackFadeInMs.addAll(List(added.size) { 0 })
             trackFadeOutMs.addAll(List(added.size) { 0 })
+            if (files.size > added.size) {
+                mixStatus = if (availableSlots == 0) "Достигнут лимит: 64 дорожки" else "Добавлено ${added.size} дорожек; лимит — 64"
+            }
         }
     }
     DisposableEffect(Unit) {
@@ -860,21 +864,6 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             enabled = index < tracks.lastIndex && !mixPlaying && !mixPreparing,
                             colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
                         ) { Text("↓") }
-                        Button(
-                            onClick = {
-                                val insertAt = index + 1
-                                tracks.add(insertAt, uri)
-                                trackGains.add(insertAt, trackGains.getOrElse(index) { 1f })
-                                trackMuted.add(insertAt, trackMuted.getOrElse(index) { false })
-                                trackOffsetsMs.add(insertAt, trackOffsetsMs.getOrElse(index) { 0 })
-                                trackFadeInMs.add(insertAt, trackFadeInMs.getOrElse(index) { 0 })
-                                trackFadeOutMs.add(insertAt, trackFadeOutMs.getOrElse(index) { 0 })
-                                selected = insertAt
-                                mixStatus = "Дорожка продублирована"
-                            },
-                            enabled = !mixPlaying && !mixPreparing && !mixExporting,
-                            colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
-                        ) { Text("Копия") }
                         Button(
                             onClick = {
                                 val wasCurrent = index == selected
