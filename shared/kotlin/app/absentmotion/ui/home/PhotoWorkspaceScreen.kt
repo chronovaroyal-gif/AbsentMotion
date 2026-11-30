@@ -196,7 +196,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                 }
                 Text("ЦВЕТОВОЙ ФИЛЬТР", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("Обычный", "Ч/Б", "Сепия").forEachIndexed { index, label ->
+                    listOf("Обычный", "Ч/Б", "Сепия", "Негатив").forEachIndexed { index, label ->
                         Button(onClick = { filterMode = index }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (filterMode == index) Am.Navy else Am.Card, contentColor = if (filterMode == index) Am.OnNavy else Am.HomeInk)) { Text(label, fontSize = 11.sp) }
                     }
                 }
@@ -363,6 +363,12 @@ private fun renderPhoto(
     val contrastOffset = 128f * (1f - contrast) + brightness * 2.55f
     val matrix = ColorMatrix().apply {
         setSaturation(if (filterMode == 1) 0f else saturation)
+        if (filterMode == 3) postConcat(ColorMatrix(floatArrayOf(
+            -1f, 0f, 0f, 0f, 255f,
+            0f, -1f, 0f, 0f, 255f,
+            0f, 0f, -1f, 0f, 255f,
+            0f, 0f, 0f, 1f, 0f,
+        )))
         if (filterMode == 2) postConcat(ColorMatrix(floatArrayOf(
             0.393f, 0.769f, 0.189f, 0f, 0f,
             0.349f, 0.686f, 0.168f, 0f, 0f,
