@@ -24,6 +24,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +48,7 @@ import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import kotlin.math.min
 
 @Composable
@@ -55,12 +58,38 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var pageIndex by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
+    var pendingPagePng by remember { mutableStateOf<ByteArray?>(null) }
+    var saveStatus by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { selected ->
         if (selected != null) {
             uri = selected
-            name = selected.lastPathSegment?.substringAfterLast('/') ?: "PDF"
+            name = runCatching {
+                context.contentResolver.query(selected, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            }.getOrNull()?.takeIf { it.isNotBlank() } ?: selected.lastPathSegment?.substringAfterLast('/') ?: "PDF"
+            runCatching { context.contentResolver.takePersistableUriPermission(selected, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             pageIndex = 0
             error = null
+            saveStatus = null
+        }
+    }
+    val savePage = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { target ->
+        val bytes = pendingPagePng
+        if (target != null && bytes != null) {
+            scope.launch {
+                saveStatus = runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(target, "w")?.use { it.write(bytes) }
+                            ?: throw IllegalStateException("Не удалось создать файл")
+                    }
+                    "Страница сохранена в PNG"
+                }.getOrElse { it.message ?: "Не удалось сохранить страницу" }
+                pendingPagePng = null
+            }
+        } else {
+            pendingPagePng = null
         }
     }
     val document by produceState<PdfDocument?>(null, uri) {
@@ -130,13 +159,30 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                     else -> CircularProgressIndicator(color = Am.Navy)
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) }, enabled = pageIndex > 0) { Text("Назад") }
                 Spacer(Modifier.width(18.dp))
                 Text(if (totalPages > 0) "${pageIndex + 1} / $totalPages" else "—", color = Am.HomeInk, fontSize = 14.sp)
                 Spacer(Modifier.width(18.dp))
                 Button(onClick = { pageIndex = (pageIndex + 1).coerceAtMost(totalPages - 1) }, enabled = totalPages > 0 && pageIndex < totalPages - 1) { Text("Далее") }
             }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = {
+                        val page = bitmap ?: return@Button
+                        val output = java.io.ByteArrayOutputStream()
+                        if (page.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                            pendingPagePng = output.toByteArray()
+                            savePage.launch("NexCut-PDF-page-${pageIndex + 1}.png")
+                        } else {
+                            saveStatus = "Не удалось подготовить страницу к экспорту"
+                        }
+                    },
+                    enabled = bitmap != null && error == null,
+                    colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
+                ) { Text("Экспорт страницы в PNG") }
+            }
+            saveStatus?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), color = Am.HomeMid, fontSize = 12.sp) }
         }
     }
 }
