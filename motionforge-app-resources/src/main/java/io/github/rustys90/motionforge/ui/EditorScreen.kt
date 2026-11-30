@@ -7,6 +7,7 @@ import android.provider.MediaStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -73,6 +74,7 @@ fun EditorScreen(
     var addMenu by remember { mutableStateOf(false) }
     var exportMenu by remember { mutableStateOf(false) }
     var easingTarget by remember { mutableStateOf<Pair<AnimProperty, Long>?>(null) }
+    var compactPanel by remember { mutableStateOf(false) } // false = layers, true = properties
 
     // Export state.
     var exportFormat by remember { mutableStateOf<ExportFormat?>(null) }
@@ -183,84 +185,136 @@ fun EditorScreen(
             }
         )
 
-        Row(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .padding(horizontal = 6.dp)
         ) {
-            // Layers column.
-            Column(
-                Modifier
-                    .weight(0.95f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                LayerPanel(editor)
-            }
-            Spacer(Modifier.width(6.dp))
-            // Center column: add-layer, preview, timeline.
-            Column(
-                Modifier
-                    .weight(2.05f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box {
-                        TextButton(onClick = { addMenu = true }) {
-                            Icon(Icons.Filled.Add, null, tint = Accent)
-                            Text("+ ДОБАВИТЬ СЛОЙ", color = Accent, fontSize = 12.sp)
+            if (maxWidth < 680.dp) {
+                // Phone layout: keep the preview and timeline full-width.
+                // Layers and properties become switchable bottom panels instead of
+                // three squeezed columns that wrap every word into a narrow strip.
+                Column(Modifier.fillMaxSize()) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        TextButton(
+                            onClick = { compactPanel = false },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                if (!compactPanel) "● СЛОИ" else "СЛОИ",
+                                color = if (!compactPanel) Accent else Color(0xFF9E93C9)
+                            )
                         }
-                        DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Заливка") },
-                                onClick = { addMenu = false; editor.addSolid() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Текст") },
-                                onClick = { addMenu = false; editor.addText() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Прямоугольник") },
-                                onClick = { addMenu = false; editor.addShape(ShapeKind.RECTANGLE) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Эллипс") },
-                                onClick = { addMenu = false; editor.addShape(ShapeKind.ELLIPSE) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Изображение") },
-                                onClick = { addMenu = false; onPickImage() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Видеоклип") },
-                                onClick = { addMenu = false; onPickVideo() }
+                        TextButton(
+                            onClick = { compactPanel = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                if (compactPanel) "● СВОЙСТВА" else "СВОЙСТВА",
+                                color = if (compactPanel) Accent else Color(0xFF9E93C9)
                             )
                         }
                     }
-                    Text(
-                        editor.project.comp.name,
-                        fontSize = 11.sp, color = Color(0xFF9E93C9),
-                        modifier = Modifier.padding(start = 6.dp)
-                    )
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box {
+                                TextButton(onClick = { addMenu = true }) {
+                                    Icon(Icons.Filled.Add, null, tint = Accent)
+                                    Text("ДОБАВИТЬ СЛОЙ", color = Accent, fontSize = 12.sp)
+                                }
+                                DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
+                                    DropdownMenuItem(text = { Text("Заливка") }, onClick = { addMenu = false; editor.addSolid() })
+                                    DropdownMenuItem(text = { Text("Текст") }, onClick = { addMenu = false; editor.addText() })
+                                    DropdownMenuItem(text = { Text("Прямоугольник") }, onClick = { addMenu = false; editor.addShape(ShapeKind.RECTANGLE) })
+                                    DropdownMenuItem(text = { Text("Эллипс") }, onClick = { addMenu = false; editor.addShape(ShapeKind.ELLIPSE) })
+                                    DropdownMenuItem(text = { Text("Изображение") }, onClick = { addMenu = false; onPickImage() })
+                                    DropdownMenuItem(text = { Text("Видеоклип") }, onClick = { addMenu = false; onPickVideo() })
+                                }
+                            }
+                            Text(
+                                editor.project.comp.name,
+                                fontSize = 11.sp,
+                                color = Color(0xFF9E93C9),
+                                modifier = Modifier.padding(start = 6.dp)
+                            )
+                        }
+                        PreviewArea(editor)
+                        Spacer(Modifier.height(6.dp))
+                        Text("ТАЙМЛАЙН — КЛЮЧЕВЫЕ КАДРЫ", fontSize = 11.sp, color = Color(0xFF9E93C9))
+                        Timeline(editor, onRequestEasingEdit = { prop, timeMs ->
+                            easingTarget = prop to timeMs
+                        })
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 190.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = 4.dp)
+                    ) {
+                        if (compactPanel) PropertyPanel(editor) else LayerPanel(editor)
+                    }
                 }
-                PreviewArea(editor)
-                Spacer(Modifier.height(6.dp))
-                Text("ТАЙМЛАЙН — КЛЮЧЕВЫЕ КАДРЫ", fontSize = 11.sp, color = Color(0xFF9E93C9))
-                Timeline(editor, onRequestEasingEdit = { prop, timeMs ->
-                    easingTarget = prop to timeMs
-                })
-                Spacer(Modifier.height(24.dp))
-            }
-            Spacer(Modifier.width(6.dp))
-            // Properties column.
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                PropertyPanel(editor)
+            } else {
+                // Wide layout: retain the three-pane workstation.
+                Row(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier
+                            .weight(0.95f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        LayerPanel(editor)
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Column(
+                        Modifier
+                            .weight(2.05f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box {
+                                TextButton(onClick = { addMenu = true }) {
+                                    Icon(Icons.Filled.Add, null, tint = Accent)
+                                    Text("+ ДОБАВИТЬ СЛОЙ", color = Accent, fontSize = 12.sp)
+                                }
+                                DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
+                                    DropdownMenuItem(text = { Text("Заливка") }, onClick = { addMenu = false; editor.addSolid() })
+                                    DropdownMenuItem(text = { Text("Текст") }, onClick = { addMenu = false; editor.addText() })
+                                    DropdownMenuItem(text = { Text("Прямоугольник") }, onClick = { addMenu = false; editor.addShape(ShapeKind.RECTANGLE) })
+                                    DropdownMenuItem(text = { Text("Эллипс") }, onClick = { addMenu = false; editor.addShape(ShapeKind.ELLIPSE) })
+                                    DropdownMenuItem(text = { Text("Изображение") }, onClick = { addMenu = false; onPickImage() })
+                                    DropdownMenuItem(text = { Text("Видеоклип") }, onClick = { addMenu = false; onPickVideo() })
+                                }
+                            }
+                            Text(editor.project.comp.name, fontSize = 11.sp, color = Color(0xFF9E93C9), modifier = Modifier.padding(start = 6.dp))
+                        }
+                        PreviewArea(editor)
+                        Spacer(Modifier.height(6.dp))
+                        Text("ТАЙМЛАЙН — КЛЮЧЕВЫЕ КАДРЫ", fontSize = 11.sp, color = Color(0xFF9E93C9))
+                        Timeline(editor, onRequestEasingEdit = { prop, timeMs -> easingTarget = prop to timeMs })
+                        Spacer(Modifier.height(24.dp))
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        PropertyPanel(editor)
+                    }
+                }
             }
         }
     }
