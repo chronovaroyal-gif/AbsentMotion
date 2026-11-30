@@ -862,8 +862,9 @@ private fun exportAudioMix(
 ) {
     require(sources.isNotEmpty()) { "Добавьте хотя бы одну аудиодорожку" }
     val durations = sources.map { audioDurationMs(context, it) }
-    val totalMs = sources.indices.maxOfOrNull { index -> offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0) + durations[index] } ?: 0
-    require(totalMs > 0) { "Не удалось определить длительность микса" }
+    val totalMs = sources.indices.maxOfOrNull { index -> offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0).toLong() + durations[index].toLong() }
+        ?.coerceAtMost(Int.MAX_VALUE.toLong()) ?: 0L
+    require(totalMs > 0L) { "Не удалось определить длительность микса" }
     val rate = 48_000
     val totalFrames = totalMs.toLong() * rate / 1000L
     val dataBytes = totalFrames * 4L
@@ -881,7 +882,7 @@ private fun exportAudioMix(
                         "id" to Layer.newId().toString(),
                         "src" to uri.toString(),
                         "startTime" to offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0).toString(),
-                        "endTime" to (offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0) + durations[index]).toString(),
+                        "endTime" to (offsetsMs.getOrElse(index) { 0 }.coerceAtLeast(0).toLong() + durations[index].toLong()).coerceAtMost(Int.MAX_VALUE.toLong()).toString(),
                     ),
                     listOf(XmlNode("gain", mapOf("value" to gain.toString()))),
                 ),
