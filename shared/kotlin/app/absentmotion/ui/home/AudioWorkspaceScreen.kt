@@ -2,6 +2,7 @@ package app.absentmotion.ui.home
 
 import android.media.MediaPlayer
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -105,7 +106,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 true
             }
             player.prepareAsync()
-            title = tracks[selected].lastPathSegment?.substringAfterLast('/') ?: "Аудио ${selected + 1}"
+            title = audioDisplayName(context, tracks[selected], selected + 1)
         } catch (error: Throwable) {
             failure = error.message ?: "Не удалось открыть аудио"
         }
@@ -188,12 +189,24 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Text("ДОБАВЛЕННЫЕ ФАЙЛЫ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 tracks.forEachIndexed { index, uri ->
                     Button(onClick = { selected = index }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = if (index == selected) Am.Navy else Am.Card, contentColor = if (index == selected) Am.OnNavy else Am.HomeInk)) {
-                        Text(uri.lastPathSegment?.substringAfterLast('/') ?: "Аудио ${index + 1}", maxLines = 1)
+                        Text(audioDisplayName(context, uri, index + 1), maxLines = 1)
                     }
                 }
             }
         }
     }
+}
+
+private fun audioDisplayName(context: android.content.Context, uri: Uri, index: Int): String {
+    val providerName = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (column >= 0) cursor.getString(column)?.takeIf { it.isNotBlank() } else null
+            } else null
+        }
+    }.getOrNull()
+    return providerName ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Аудио $index"
 }
 
 private fun time(ms: Int): String {
