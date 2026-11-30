@@ -310,8 +310,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 soloTrackIndex = project.optInt("soloTrack", -1).takeIf { it in tracks.indices } ?: -1
                 volume = project.optDouble("volume", 1.0).toFloat().coerceIn(0f, 1f)
                 playbackSpeed = project.optDouble("playbackSpeed", 1.0).toFloat().coerceIn(0.5f, 2f)
-                pendingProjectTrimStart = project.optInt("trimStart", -1).coerceAtLeast(-1)
-                pendingProjectTrimEnd = project.optInt("trimEnd", -1).coerceAtLeast(-1)
+                pendingProjectTrimStart = if (tracks.isNotEmpty()) project.optInt("trimStart", -1).coerceAtLeast(-1) else -1
+                pendingProjectTrimEnd = if (tracks.isNotEmpty()) project.optInt("trimEnd", -1).coerceAtLeast(-1) else -1
                 trimStart = pendingProjectTrimStart.coerceAtLeast(0)
                 trimEnd = pendingProjectTrimEnd.coerceAtLeast(0)
                 loopTrim = project.optBoolean("loopTrim", false)
