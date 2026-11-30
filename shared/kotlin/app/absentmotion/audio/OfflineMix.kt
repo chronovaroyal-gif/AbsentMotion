@@ -26,19 +26,27 @@ internal class OfflineMix(
     private val block = FloatArray(BLOCK * 2)
     private var index = Long.MIN_VALUE
 
+    init {
+        require(rate > 0) { "Audio mix sample rate must be positive" }
+    }
+
     override fun invoke(startUs: Long, endUs: Long): ShortArray =
         floats(startUs, endUs).let { mixed -> ShortArray(mixed.size) { (mixed[it] * 32767f).roundToInt().coerceIn(-32768, 32767).toShort() } }
 
     override fun floats(startUs: Long, endUs: Long): FloatArray {
-        val first = Math.round(startUs * rate / 1e6)
-        val frames = (Math.round(endUs * rate / 1e6) - first).toInt()
+        if (endUs <= startUs) return FloatArray(0)
+        val first = Math.round(startUs.toDouble() * rate / 1_000_000.0)
+        val last = Math.round(endUs.toDouble() * rate / 1_000_000.0)
+        val frameCount = Math.subtractExact(last, first)
+        require(frameCount in 0..(Int.MAX_VALUE / 2).toLong()) { "Requested audio mix range is too large" }
+        val frames = frameCount.toInt()
         val out = FloatArray(frames * 2)
         var f = first
-        while (f < first + frames) {
+        while (f < last) {
             val i = Math.floorDiv(f, BLOCK.toLong())
             val mixed = blockAt(i)
             val offset = (f - i * BLOCK).toInt()
-            val take = min(BLOCK - offset, (first + frames - f).toInt())
+            val take = min(BLOCK - offset, (last - f).toInt())
             System.arraycopy(mixed, 2 * offset, out, (2 * (f - first)).toInt(), 2 * take)
             f += take
         }
