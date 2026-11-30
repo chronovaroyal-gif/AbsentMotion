@@ -236,6 +236,12 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                 Slider(value = temperature, onValueChange = { temperature = it }, valueRange = -100f..100f)
                 Text("Оттенок: ${tint.toInt()}", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = tint, onValueChange = { tint = it }, valueRange = -100f..100f)
+                Text("БЫСТРЫЙ БАЛАНС БЕЛОГО", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Button(onClick = { temperature = 0f; tint = 0f }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Дневной", fontSize = 11.sp) }
+                    Button(onClick = { temperature = 38f; tint = 8f }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Тёплый", fontSize = 11.sp) }
+                    Button(onClick = { temperature = -38f; tint = -6f }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Холодный", fontSize = 11.sp) }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { showOriginalRaw = false; exposure = 0f; contrast = 1f; saturation = 1f; temperature = 0f; tint = 0f }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить") }
                 }
