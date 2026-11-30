@@ -244,6 +244,7 @@ fun EditorScreen(
                                     DropdownMenuItem(text = { Text("Текст") }, onClick = { addMenu = false; editor.addText() })
                                     DropdownMenuItem(text = { Text("Прямоугольник") }, onClick = { addMenu = false; editor.addShape(ShapeKind.RECTANGLE) })
                                     DropdownMenuItem(text = { Text("Эллипс") }, onClick = { addMenu = false; editor.addShape(ShapeKind.ELLIPSE) })
+                                    DropdownMenuItem(text = { Text("Векторный контур") }, onClick = { addMenu = false; editor.addShape(ShapeKind.PATH) })
                                     DropdownMenuItem(text = { Text("Изображение") }, onClick = { addMenu = false; onPickImage() })
                                     DropdownMenuItem(text = { Text("Видеоклип") }, onClick = { addMenu = false; onPickVideo() })
                                 }
@@ -302,6 +303,7 @@ fun EditorScreen(
                                     DropdownMenuItem(text = { Text("Текст") }, onClick = { addMenu = false; editor.addText() })
                                     DropdownMenuItem(text = { Text("Прямоугольник") }, onClick = { addMenu = false; editor.addShape(ShapeKind.RECTANGLE) })
                                     DropdownMenuItem(text = { Text("Эллипс") }, onClick = { addMenu = false; editor.addShape(ShapeKind.ELLIPSE) })
+                                    DropdownMenuItem(text = { Text("Векторный контур") }, onClick = { addMenu = false; editor.addShape(ShapeKind.PATH) })
                                     DropdownMenuItem(text = { Text("Изображение") }, onClick = { addMenu = false; onPickImage() })
                                     DropdownMenuItem(text = { Text("Видеоклип") }, onClick = { addMenu = false; onPickVideo() })
                                 }
