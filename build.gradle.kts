@@ -1,4 +1,4 @@
-import com.android.build.gradle.LibraryExtension
+import org.gradle.api.tasks.Copy
 
 buildscript {
     dependencies { classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21") }
@@ -10,20 +10,23 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") apply false
 }
 
-// Replace the upstream animation editor's visible bouncing-ball/wordmark brand
-// with NexCut branding, while keeping its engine and editor implementation intact.
+// Replace the upstream animated bouncing-ball mark in the checked-out KinetiFrame
+// source before its presentation module compiles. This avoids duplicate FQCNs and
+// keeps the animation engine and editor implementation intact.
+val replaceKinetiFrameBrandMark by tasks.registering(Copy::class) {
+    from(layout.projectDirectory.file(
+        "kinetiframe-app-resources/src/main/java/com/donnclab/kinetiframe/presentation/common/BrandMark.kt"
+    ))
+    into(layout.projectDirectory.dir(
+        "third_party/KinetiFrame/modules/presentation/src/main/java/com/donnclab/kinetiframe/presentation/common"
+    ))
+    rename { "BrandMark.kt" }
+}
+
 project(":presentation") {
-    plugins.withId("com.android.library") {
-        extensions.configure<LibraryExtension>("android") {
-            sourceSets.getByName("main").kotlin.apply {
-                directories += rootProject.file("kinetiframe-app-resources/src/main/java").absolutePath
-                // Exclude only the upstream file; keep the NexCut replacement in the overlay directory.
-                exclude { element ->
-                    element.file.absolutePath.endsWith(
-                        "/third_party/KinetiFrame/modules/presentation/src/main/java/com/donnclab/kinetiframe/presentation/common/BrandMark.kt"
-                    )
-                }
-            }
+    tasks.configureEach {
+        if (name.startsWith("compile") && name.endsWith("Kotlin")) {
+            dependsOn(rootProject.tasks.named("replaceKinetiFrameBrandMark"))
         }
     }
 }
