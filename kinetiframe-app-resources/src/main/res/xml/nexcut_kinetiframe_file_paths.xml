@@ -4,4 +4,6 @@
     <files-path name="kframe_exports" path="kframe-exports/" />
     <files-path name="pack_exports" path="pack-exports/" />
     <files-path name="video_exports" path="video-exports/" />
+    <cache-path name="motionforge_exports_cache" path="exports/" />
+    <external-cache-path name="motionforge_exports_external" path="exports/" />
 </paths>
