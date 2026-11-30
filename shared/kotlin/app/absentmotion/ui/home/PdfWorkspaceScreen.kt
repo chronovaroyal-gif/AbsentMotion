@@ -97,6 +97,8 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
             pageAnnotationColors.clear()
             pageAnnotationSizes.clear()
             pageAnnotationBackgrounds.clear()
+            appliedAnnotation = ""
+            annotationText = ""
             annotationColor = Color.BLACK
             annotationBackground = Color.WHITE
             annotationSize = 36f
