@@ -130,8 +130,8 @@
     <string name="import_a_project_file">Импортировать файл проекта</string>
     <string name="project_link_import">Импортировать проект по ссылке</string>
     <string name="project_link_open_with">Открыть ссылку с помощью</string>
-    <string name="project_link_url">Ссылка Alight Motion или прямая ссылка на проект</string>
-    <string name="project_link_alight">Пакет Alight Motion недоступен. Проверьте ссылку и попробуйте ещё раз.</string>
+    <string name="project_link_url">Ссылка на проект или прямая ссылка</string>
+    <string name="project_link_alight">Не удалось обработать ссылку. Проверьте её и попробуйте ещё раз.</string>
     <string name="project_link_web_page">Это веб-страница. Используйте прямую ссылку на экспортированный файл проекта.</string>
     <string name="project_link_too_large">Файл проекта слишком большой для скачивания.</string>
     <string name="version_history">История версий</string>
@@ -3058,7 +3058,7 @@
     <string name="project_link_qr_importing">Импорт: %1$s</string>
     <string name="project_link_qr_none">На этом изображении нет QR-кода Alight Motion или NexCut</string>
     <string name="project_link_qr_picture">QR с изображения</string>
-    <string name="tools_importer">Импорт из Alight Motion</string>
+    <string name="tools_importer">Импорт проектов</string>
     <string name="tools_importer_about">Импорт проектов по ссылкам и QR-кодам</string>
     <string name="media_fill_fill">Заполнить</string>
     <string name="media_fill_fit">Вписать</string>
