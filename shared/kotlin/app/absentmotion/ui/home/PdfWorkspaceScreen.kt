@@ -294,13 +294,24 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                 ) { Text("Переместить →") }
                 Button(
                     onClick = {
+                        if (currentSourcePage >= 0) {
+                            pageOrder.add(pageIndex + 1, currentSourcePage)
+                            pageIndex += 1
+                        }
+                    },
+                    enabled = currentSourcePage >= 0,
+                ) { Text("Дублировать") }
+                Button(
+                    onClick = {
                         if (pageOrder.size > 1) {
                             val removedPage = pageOrder.removeAt(pageIndex)
-                            pageRotations.remove(removedPage)
-                            pageAnnotations.remove(removedPage)
-                            pageAnnotationColors.remove(removedPage)
-                            pageAnnotationSizes.remove(removedPage)
-                            pageAnnotationBackgrounds.remove(removedPage)
+                            if (removedPage !in pageOrder) {
+                                pageRotations.remove(removedPage)
+                                pageAnnotations.remove(removedPage)
+                                pageAnnotationColors.remove(removedPage)
+                                pageAnnotationSizes.remove(removedPage)
+                                pageAnnotationBackgrounds.remove(removedPage)
+                            }
                             pageIndex = pageIndex.coerceAtMost(pageOrder.lastIndex)
                         } else {
                             saveStatus = "В документе должна остаться хотя бы одна страница"
