@@ -853,6 +853,21 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                         ) { Text("↓") }
                         Button(
                             onClick = {
+                                val insertAt = index + 1
+                                tracks.add(insertAt, uri)
+                                trackGains.add(insertAt, trackGains.getOrElse(index) { 1f })
+                                trackMuted.add(insertAt, trackMuted.getOrElse(index) { false })
+                                trackOffsetsMs.add(insertAt, trackOffsetsMs.getOrElse(index) { 0 })
+                                trackFadeInMs.add(insertAt, trackFadeInMs.getOrElse(index) { 0 })
+                                trackFadeOutMs.add(insertAt, trackFadeOutMs.getOrElse(index) { 0 })
+                                selected = insertAt
+                                mixStatus = "Дорожка продублирована"
+                            },
+                            enabled = !mixPlaying && !mixPreparing && !mixExporting,
+                            colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                        ) { Text("Копия") }
+                        Button(
+                            onClick = {
                                 val wasCurrent = index == selected
                                 tracks.removeAt(index)
                                 trackGains.removeAt(index)
