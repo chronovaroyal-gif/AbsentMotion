@@ -140,8 +140,13 @@ class EditorState(private val context: Context, val media: MediaFiles) {
     fun setLayerInPoint(id: String, requestedMs: Long) {
         val layer = project.layerById(id) ?: return
         if (layer.locked) return
-        val maxStart = minOf(layer.outPointMs - 100L, project.comp.durationMs - 100L)
+        var maxStart = minOf(layer.outPointMs - 100L, project.comp.durationMs - 100L)
             .coerceAtLeast(0L)
+        if (layer.type == LayerType.VIDEO && layer.mediaDurationMs > 0L) {
+            val availableSource = (layer.mediaDurationMs - layer.mediaStartMs - 100L)
+                .coerceAtLeast(0L)
+            maxStart = minOf(maxStart, layer.inPointMs + availableSource)
+        }
         val value = requestedMs.coerceIn(0L, maxStart)
         if (value == layer.inPointMs) return
         pushUndo()
@@ -155,10 +160,7 @@ class EditorState(private val context: Context, val media: MediaFiles) {
             } else sourceStart
             if (sourceDuration > 0L) {
                 val remainingSource = (sourceDuration - layer.mediaStartMs).coerceAtLeast(100L)
-                layer.outPointMs = minOf(
-                    layer.outPointMs,
-                    value + remainingSource
-                ).coerceAtLeast(value + 100L)
+                layer.outPointMs = minOf(layer.outPointMs, value + remainingSource)
             }
         }
         layer.inPointMs = value
