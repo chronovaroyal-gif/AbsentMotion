@@ -297,6 +297,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 runCatching { player.reset() }
                 prepared = false; playing = false; previewingTrim = false
                 tracks.clear(); tracks.addAll(loadedUris)
+                loadedUris.forEach { Waveforms.request(context, it.toString()) }
                 trackGains.clear(); trackGains.addAll(loadedGains)
                 trackMuted.clear(); trackMuted.addAll(loadedMuted)
                 trackOffsetsMs.clear(); trackOffsetsMs.addAll(loadedOffsets)
@@ -330,6 +331,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             val availableSlots = (64 - tracks.size).coerceAtLeast(0)
             val added = uniqueFiles.take(availableSlots)
             added.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+            added.forEach { uri -> Waveforms.request(context, uri.toString()) }
             if (tracks.isEmpty()) selected = 0
             tracks.addAll(added)
             trackGains.addAll(List(added.size) { 1f })
@@ -451,7 +453,9 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             recording = false
                             recordPaused = false
                             if (file != null && file.exists() && file.length() > 0L && tracks.size < 64) {
-                                tracks.add(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
+                                val recordedUri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                                tracks.add(recordedUri)
+                                Waveforms.request(context, recordedUri.toString())
                                 trackGains.add(1f)
                                 trackMuted.add(false)
                                 trackOffsetsMs.add(0)
@@ -1025,6 +1029,30 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             enabled = !mixPlaying && !mixPreparing,
                             colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeMid),
                         ) { Text("Убрать") }
+                    }
+                    val trackPeaks = Waveforms.peaks(uri.toString())
+                    Box(Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(8.dp)).background(Am.Card), contentAlignment = Alignment.Center) {
+                        if (trackPeaks == null || trackPeaks.data.isEmpty()) {
+                            Text("Подготовка волновой формы…", color = Am.HomeMid, fontSize = 10.sp)
+                        } else {
+                            Canvas(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 5.dp)) {
+                                val bars = minOf(240, size.width.toInt().coerceAtLeast(1))
+                                val center = size.height / 2f
+                                val inset = 2.dp.toPx()
+                                val amplitudeRoom = (center - inset).coerceAtLeast(inset)
+                                for (bar in 0 until bars) {
+                                    val sample = ((bar.toFloat() / bars) * trackPeaks.data.size).toInt().coerceIn(0, trackPeaks.data.lastIndex)
+                                    val amplitude = (trackPeaks.data[sample].toInt() and 0xFF) / 255f
+                                    val x = (bar + 0.5f) * size.width / bars
+                                    val half = inset + amplitude * amplitudeRoom
+                                    drawLine(if (index == selected) Am.HomeAccent else Am.Navy, Offset(x, center - half), Offset(x, center + half), strokeWidth = 2.dp.toPx())
+                                }
+                                if (index == selected && duration > 0) {
+                                    val x = size.width * position.toFloat().coerceIn(0f, duration.toFloat()) / duration
+                                    drawLine(Color.White.copy(alpha = 0.95f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+                                }
+                            }
+                        }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Громкость дорожки: ${(trackGains.getOrElse(index) { 1f } * 100).toInt()}%", color = Am.HomeMid, fontSize = 11.sp)
