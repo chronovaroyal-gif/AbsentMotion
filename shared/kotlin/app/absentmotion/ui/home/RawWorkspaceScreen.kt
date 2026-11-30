@@ -1,0 +1,159 @@
+package app.absentmotion.ui.home
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix as ComposeColorMatrix
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.exifinterface.media.ExifInterface
+import app.absentmotion.platform.LocalContext
+import app.absentmotion.ui.theme.Am
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+
+private data class RawInfo(val bitmap: Bitmap?, val camera: String, val lens: String, val iso: String, val exposure: String, val aperture: String, val dimensions: String, val warning: String?)
+
+@Composable
+internal fun RawWorkspaceScreen(onClose: () -> Unit) {
+    val context = LocalContext.current
+    var source by remember { mutableStateOf<android.net.Uri?>(null) }
+    var exposure by remember { mutableStateOf(0f) }
+    var contrast by remember { mutableStateOf(1f) }
+    var status by remember { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            source = uri
+            exposure = 0f
+            contrast = 1f
+            status = null
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
+    }
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { uri ->
+        val selected = source
+        if (uri != null && selected != null) {
+            status = "Подготовка JPEG…"
+        }
+    }
+    val info by produceState<RawInfo?>(null, source) {
+        value = null
+        val uri = source ?: return@produceState
+        value = withContext(Dispatchers.IO) {
+            try {
+                val exif = context.contentResolver.openInputStream(uri)?.use { ExifInterface(it) }
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                val preview = exif?.thumbnailBitmap ?: bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                RawInfo(
+                    preview,
+                    listOfNotNull(exif?.getAttribute(ExifInterface.TAG_MAKE), exif?.getAttribute(ExifInterface.TAG_MODEL)).joinToString(" ").ifBlank { "Не указана" },
+                    exif?.getAttribute(ExifInterface.TAG_LENS_MODEL) ?: "Не указан",
+                    exif?.getAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY) ?: exif?.getAttribute(ExifInterface.TAG_ISO_SPEED_RATINGS) ?: "—",
+                    exif?.getAttribute(ExifInterface.TAG_EXPOSURE_TIME)?.let { "$it s" } ?: "—",
+                    exif?.getAttribute(ExifInterface.TAG_F_NUMBER)?.let { "f/$it" } ?: "—",
+                    preview?.let { "${it.width} × ${it.height}" } ?: "—",
+                    if (preview == null) "Встроенный просмотрщик не смог прочитать RAW-превью. Полная RAW-разработка пока не подключена." else null,
+                )
+            } catch (failure: Throwable) {
+                RawInfo(null, "—", "—", "—", "—", "—", "—", failure.message ?: "Не удалось прочитать файл")
+            }
+        }
+    }
+    val matrix = remember(exposure, contrast) {
+        val gain = contrast * Math.pow(2.0, exposure.toDouble()).toFloat()
+        val offset = (1f - contrast) * 127f
+        ComposeColorMatrix(floatArrayOf(gain,0f,0f,0f,offset, 0f,gain,0f,0f,offset, 0f,0f,gain,0f,offset, 0f,0f,0f,1f,0f))
+    }
+
+    Column(Modifier.fillMaxSize().background(Am.HomeBg)) {
+        Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Назад") }
+            Text("NexCut RAW", Modifier.weight(1f).padding(start = 12.dp), color = Am.HomeInk, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Button(onClick = { picker.launch(arrayOf("image/x-adobe-dng", "image/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Открыть RAW") }
+        }
+        if (source == null) {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("RAW-фотографии", color = Am.HomeInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Откройте DNG или другой RAW-файл, чтобы просмотреть встроенное изображение и EXIF-параметры съёмки.", color = Am.HomeMid, fontSize = 14.sp)
+                    Spacer(Modifier.height(18.dp))
+                    Button(onClick = { picker.launch(arrayOf("image/x-adobe-dng", "image/*")) }) { Text("Выбрать файл") }
+                }
+            }
+        } else {
+            Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card), contentAlignment = Alignment.Center) {
+                when {
+                    info == null -> Text("Чтение RAW…", color = Am.HomeMid)
+                    info?.bitmap != null -> Image(info!!.bitmap!!.asImageBitmap(), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit, colorFilter = ColorFilter.colorMatrix(matrix))
+                    else -> Text(info?.warning ?: "Нет превью", color = Am.HomeInk, modifier = Modifier.padding(20.dp))
+                }
+            }
+            info?.let { data ->
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("ПАРАМЕТРЫ СЪЁМКИ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Камера: ${data.camera} · Объектив: ${data.lens}", color = Am.HomeInk, fontSize = 12.sp)
+                    Text("ISO ${data.iso} · ${data.exposure} · ${data.aperture} · ${data.dimensions}", color = Am.HomeInk, fontSize = 12.sp)
+                    data.warning?.let { Text(it, color = Am.HomeMid, fontSize = 11.sp) }
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text("Экспозиция: ${"%.1f".format(exposure)} EV", color = Am.HomeInk, fontSize = 13.sp)
+                Slider(value = exposure, onValueChange = { exposure = it }, valueRange = -2f..2f)
+                Text("Контраст: ${(contrast * 100).toInt()}%", color = Am.HomeInk, fontSize = 13.sp)
+                Slider(value = contrast, onValueChange = { contrast = it }, valueRange = 0.5f..1.8f)
+            }
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.End) {
+                Button(onClick = {
+                    val bitmap = info?.bitmap ?: return@Button
+                    val output = ByteArrayOutputStream()
+                    val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(matrix.values)) }
+                    val rendered = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+                    android.graphics.Canvas(rendered).drawBitmap(bitmap, 0f, 0f, paint)
+                    rendered.compress(Bitmap.CompressFormat.JPEG, 95, output)
+                    val bytes = output.toByteArray()
+                    status = "Подготовлено ${bytes.size} байт JPEG. Выберите место сохранения."
+                    pendingJpeg = bytes
+                    saver.launch("NexCut-RAW-preview.jpg")
+                }, enabled = info?.bitmap != null) { Text("Экспорт JPEG") }
+            }
+            status?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = Am.HomeMid, fontSize = 11.sp) }
+        }
+    }
+}
