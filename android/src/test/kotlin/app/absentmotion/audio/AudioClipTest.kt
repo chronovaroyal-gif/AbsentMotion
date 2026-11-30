@@ -10,6 +10,20 @@ class AudioClipTest {
     private fun clip(vararg attrs: Pair<String, String>) =
         AudioClip(Layer(XmlNode("audio", linkedMapOf("id" to "1", "startTime" to "0", "endTime" to "9999", "src" to "a.m4a", *attrs))), "a.m4a")
 
+    @Test fun standaloneMixClipsKeepTheirTimelineOffsetAndTrackGain() {
+        val layer = Layer(
+            XmlNode(
+                "audio",
+                mapOf("id" to "2", "startTime" to "250", "endTime" to "1249", "src" to "b.m4a"),
+                listOf(XmlNode("gain", mapOf("value" to "0.5"))),
+            ),
+        )
+        val clip = AudioClip(layer, "b.m4a")
+        assertEquals(250.0, clip.startMs.toDouble(), 0.0)
+        assertEquals(1250.0, clip.endMs.toDouble(), 0.0)
+        assertEquals(0.5f, clip.gainAt(500.0), 0.0001f)
+    }
+
     @Test fun aLoopWithoutAnEndUsesTheDecoderDurationWhenAvailable() {
         val open = clip("loop" to "true", "inTime" to "100")
         open.resolveDuration(400000)
