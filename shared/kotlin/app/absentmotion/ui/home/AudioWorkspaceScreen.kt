@@ -722,7 +722,39 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 exportStatus?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 failure?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 Spacer(Modifier.height(8.dp))
-                Text("ДОБАВЛЕННЫЕ ФАЙЛЫ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("ДОБАВЛЕННЫЕ ФАЙЛЫ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Button(
+                        onClick = {
+                            mixExportJob?.cancel()
+                            mixGeneration += 1
+                            mixPlayers.forEach { runCatching { it.stop() }; runCatching { it.release() } }
+                            mixPlayers.clear()
+                            mixPreparing = false
+                            mixPlaying = false
+                            mixPreparedCount = 0
+                            mixCompletedCount = 0
+                            runCatching { player.reset() }
+                            prepared = false
+                            playing = false
+                            previewingTrim = false
+                            tracks.clear()
+                            trackGains.clear()
+                            trackMuted.clear()
+                            trackOffsetsMs.clear()
+                            trackFadeInMs.clear()
+                            trackFadeOutMs.clear()
+                            soloTrackIndex = -1
+                            selected = 0
+                            duration = 0
+                            position = 0
+                            title = "Аудиофайл не выбран"
+                            mixStatus = "Список дорожек очищен; исходные файлы не удалены"
+                        },
+                        enabled = tracks.isNotEmpty() && !mixExporting && !mixPreparing,
+                        colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeMid),
+                    ) { Text("Очистить") }
+                }
                 tracks.forEachIndexed { index, uri ->
                     Column(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
