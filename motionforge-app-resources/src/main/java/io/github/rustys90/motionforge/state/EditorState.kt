@@ -350,6 +350,10 @@ class EditorState(private val context: Context, val media: MediaFiles) {
 
     fun deleteKeyframeAtPlayhead(prop: AnimProperty) {
         val layer = selectedLayer ?: return
+        if (layer.locked) {
+            toast("Слой заблокирован")
+            return
+        }
         if (layer.keyframeAt(prop, currentTimeMs) == null) {
             toast("На текущем кадре нет ключевого кадра")
             return
@@ -361,18 +365,32 @@ class EditorState(private val context: Context, val media: MediaFiles) {
 
     fun moveKeyframe(prop: AnimProperty, fromMs: Long, toMs: Long) {
         val layer = selectedLayer ?: return
-        if (layer.locked) return
+        if (layer.locked) {
+            toast("Слой заблокирован")
+            return
+        }
         val kf = layer.keyframeAt(prop, fromMs) ?: return
+        val targetTime = toMs.coerceIn(0L, project.comp.durationMs)
+        if (targetTime != fromMs && layer.keyframeAt(prop, targetTime) != null) {
+            toast("На этой позиции уже есть ключевой кадр")
+            return
+        }
         pushUndo()
         layer.removeKeyframe(prop, fromMs)
-        layer.upsertKeyframe(prop, toMs.coerceIn(0L, project.comp.durationMs), kf.value, kf.easing)
+        layer.upsertKeyframe(prop, targetTime, kf.value, kf.easing)
         touch()
     }
 
     fun setKeyframeEasing(prop: AnimProperty, timeMs: Long, easing: Easing) {
         val layer = selectedLayer ?: return
+        if (layer.locked) {
+            toast("Слой заблокирован")
+            return
+        }
+        val keyframe = layer.keyframeAt(prop, timeMs) ?: return
+        if (keyframe.easing == easing) return
         pushUndo()
-        layer.keyframeAt(prop, timeMs)?.easing = easing
+        keyframe.easing = easing
         touch()
     }
 
