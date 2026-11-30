@@ -142,6 +142,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     Text("ПАРАМЕТРЫ СЪЁМКИ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text("Камера: ${data.camera} · Объектив: ${data.lens}", color = Am.HomeInk, fontSize = 12.sp)
                     Text("ISO ${data.iso} · ${data.exposure} · ${data.aperture} · ${data.dimensions}", color = Am.HomeInk, fontSize = 12.sp)
+                    Text("Коррекция применяется к встроенному превью. Полная RAW-проявка ещё не подключена.", color = Am.HomeMid, fontSize = 11.sp)
                     data.warning?.let { Text(it, color = Am.HomeMid, fontSize = 11.sp) }
                 }
             }
