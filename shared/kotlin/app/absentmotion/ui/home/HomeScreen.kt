@@ -283,7 +283,28 @@ fun HomeScreen(
                     onDuplicate = { val ids = picked.map { it.id }; chosen = emptySet(); duplicate(ids) },
                     onSend = { picked.singleOrNull()?.let { chosen = emptySet(); DeviceSend.scan(context, it) } },
                     onDelete = { deletingMany = picked },
-                ) else TopBar(onMenu = { scope.launch { drawer.open() } }, onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true }, onOpenAnimation = onOpenAnimation, onOpenMotionGraphics = onOpenMotionGraphics)
+                ) else TopBar(onMenu = { scope.launch { drawer.open() } }, onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true })
+                if (page == 0 && search == null && chosen.isEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        StudioShortcut(
+                            modifier = Modifier.weight(1f),
+                            title = "Анимация",
+                            subtitle = "Персонажи и кости",
+                            icon = HomeIcons.Pencil,
+                            onClick = onOpenAnimation,
+                        )
+                        StudioShortcut(
+                            modifier = Modifier.weight(1f),
+                            title = "Графика",
+                            subtitle = "Слои и ключевые кадры",
+                            icon = HomeIcons.Aspect,
+                            onClick = onOpenMotionGraphics,
+                        )
+                    }
+                }
                 val fill = Modifier.weight(1f)
                 if (page == 2) ToolsTab(fill, store, settings, customizingTools, { customizingTools = it }, onImportLink = { onImportLink?.invoke() }) { id -> version++; onOpen(id) }
                 else if (page == 1) TemplatesTab(version + changes, onTemplate, onTemplateProject, fill, query, engine) else ProjectsPane(
@@ -359,7 +380,36 @@ private val lastScroll = intArrayOf(0, 0)
 private const val SearchAnimMs = 200
 
 @Composable
-private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, page: Int, onSearch: (String?) -> Unit, settings: AppSettings, onCustomizeTools: () -> Unit, onOpenAnimation: () -> Unit, onOpenMotionGraphics: () -> Unit) {
+private fun StudioShortcut(
+    modifier: Modifier,
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier.clip(RoundedCornerShape(13.dp))
+            .background(Am.Card)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(Am.Navy.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, Modifier.size(18.dp), tint = Am.Navy)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(title, color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = Am.HomeDim, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, page: Int, onSearch: (String?) -> Unit, settings: AppSettings, onCustomizeTools: () -> Unit) {
     val searching = search != null
     var shownText by remember { mutableStateOf(search.orEmpty()) }
     if (search != null) shownText = search
@@ -390,25 +440,7 @@ private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, 
             enter = fadeIn(fade),
             exit = fadeOut(fade),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("NexCut", color = Am.Navy, fontSize = 22.sp, fontWeight = FontWeight.Medium)
-                Box(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(Am.Card)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenAnimation)
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("Анимация", color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                Box(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(Am.Card)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenMotionGraphics)
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("Графика", color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+            Text("NexCut", color = Am.Navy, fontSize = 22.sp, fontWeight = FontWeight.Medium)
         }
         AnimatedVisibility(
             !searching,
