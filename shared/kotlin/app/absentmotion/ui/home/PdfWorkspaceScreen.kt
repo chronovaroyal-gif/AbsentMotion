@@ -62,6 +62,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
     var uri by remember { mutableStateOf<Uri?>(null) }
     var name by remember { mutableStateOf("") }
     var pageIndex by remember { mutableIntStateOf(0) }
+    var pageJumpText by remember { mutableStateOf("1") }
     val pageOrder = remember { mutableStateListOf<Int>() }
     val pageRotations = remember { mutableStateMapOf<Int, Int>() }
     val pageAnnotations = remember { mutableStateMapOf<Int, String>() }
@@ -181,6 +182,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
     }
     val totalPages = pageOrder.size
     val currentSourcePage = pageOrder.getOrNull(pageIndex) ?: -1
+    LaunchedEffect(pageIndex, totalPages) { pageJumpText = if (totalPages > 0) (pageIndex + 1).toString() else "1" }
     LaunchedEffect(currentSourcePage) {
         pageRotation = pageRotations[currentSourcePage] ?: 0
         appliedAnnotation = pageAnnotations[currentSourcePage] ?: ""
@@ -244,6 +246,21 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                     bitmap != null -> Image(bitmap!!.asImageBitmap(), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
                     else -> CircularProgressIndicator(color = Am.Navy)
                 }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = pageJumpText,
+                    onValueChange = { pageJumpText = it.filter(Char::isDigit).take(6) },
+                    modifier = Modifier.width(112.dp),
+                    singleLine = true,
+                    label = { Text("Страница") },
+                )
+                Spacer(Modifier.width(8.dp))
+                val targetPage = pageJumpText.toIntOrNull()
+                Button(
+                    onClick = { pageIndex = (targetPage!! - 1).coerceIn(0, totalPages - 1) },
+                    enabled = totalPages > 0 && targetPage != null && targetPage in 1..totalPages,
+                ) { Text("Перейти") }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) }, enabled = pageIndex > 0) { Text("Назад") }
