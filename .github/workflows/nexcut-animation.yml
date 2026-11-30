@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   foss-apk:
+    # Full signed APK builds are manual only; source commits must not start release signing.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 170
     container: debian:trixie
