@@ -188,6 +188,22 @@ fun PropertyPanel(editor: EditorState) {
                 Modifier.weight(1f)
             )
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+            TextButton(
+                onClick = { editor.setLayerInPoint(layer.id, editor.currentTimeMs) },
+                enabled = !layer.locked,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Начало по курсору", fontSize = 10.sp, maxLines = 1)
+            }
+            TextButton(
+                onClick = { editor.setLayerOutPoint(layer.id, editor.currentTimeMs) },
+                enabled = !layer.locked,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Конец по курсору", fontSize = 10.sp, maxLines = 1)
+            }
+        }
 
         TransformSection(editor, layer)
         ContentSection(editor, layer)
