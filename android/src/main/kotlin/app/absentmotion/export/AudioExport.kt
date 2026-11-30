@@ -53,11 +53,17 @@ internal class Mp3Encoder(rate: Int, channels: Int, kbps: Int) : Closeable {
 }
 
 internal fun wavHeader(rate: Int, channels: Int, bits: Int, dataBytes: Long): ByteArray {
-    val data = dataBytes.coerceAtMost(0xFFFFFFFFL - 36).toInt()
+    require(rate > 0 && channels in 1..2 && bits in setOf(16, 24)) { "Invalid PCM WAV format" }
+    require(dataBytes in 0..(0xFFFFFFFFL - 36)) { "PCM WAV data exceeds the RIFF size limit" }
+    val bytesPerSample = bits / 8
+    val blockAlign = channels * bytesPerSample
+    val byteRate = rate.toLong() * blockAlign
+    require(byteRate <= Int.MAX_VALUE) { "PCM WAV byte rate is too large" }
+    val data = dataBytes.toInt()
     return ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
         .put("RIFF".toByteArray()).putInt(36 + data).put("WAVE".toByteArray())
         .put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(channels.toShort()).putInt(rate)
-        .putInt(rate * channels * bits / 8).putShort((channels * bits / 8).toShort()).putShort(bits.toShort())
+        .putInt(byteRate.toInt()).putShort(blockAlign.toShort()).putShort(bits.toShort())
         .put("data".toByteArray()).putInt(data).array()
 }
 
@@ -67,7 +73,9 @@ internal fun pcm16(samples: ShortArray): ByteArray =
 internal fun pcm24(samples: FloatArray): ByteArray {
     val out = ByteArray(samples.size * 3)
     for (i in samples.indices) {
-        val v = (samples[i] * 8388607f).roundToInt().coerceIn(-8388608, 8388607)
+        val sample = samples[i].takeIf { it.isFinite() }?.coerceIn(-1f, 1f) ?: 0f
+        val scale = if (sample < 0f) 8388608f else 8388607f
+        val v = (sample * scale).roundToInt().coerceIn(-8388608, 8388607)
         out[3 * i] = v.toByte(); out[3 * i + 1] = (v shr 8).toByte(); out[3 * i + 2] = (v shr 16).toByte()
     }
     return out
@@ -129,7 +137,11 @@ internal class FlacSink(private val fd: FileDescriptor, private val totalSamples
     override fun release() {}
 }
 
-internal fun wavFits(frames: Long, channels: Int, bits: Int): Boolean = frames * channels * (bits / 8) <= 0xFFFFFFFFL - 36
+internal fun wavFits(frames: Long, channels: Int, bits: Int): Boolean {
+    if (frames < 0 || channels !in 1..2 || bits !in setOf(16, 24)) return false
+    val bytesPerFrame = channels.toLong() * (bits / 8)
+    return frames <= (0xFFFFFFFFL - 36) / bytesPerFrame
+}
 
 internal fun onChange(report: (Long) -> Unit): (Long) -> Unit {
     var last = Long.MIN_VALUE
