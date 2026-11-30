@@ -840,7 +840,8 @@ private fun audioDurationMs(context: android.content.Context, uri: Uri): Int {
         extractor.setDataSource(context, uri, null)
         (0 until extractor.trackCount).mapNotNull { index ->
             val format = extractor.getTrackFormat(index)
-            if (format.containsKey(android.media.MediaFormat.KEY_DURATION)) {
+            val mime = format.getString(android.media.MediaFormat.KEY_MIME)
+            if (mime?.startsWith("audio/") == true && format.containsKey(android.media.MediaFormat.KEY_DURATION)) {
                 format.getLong(android.media.MediaFormat.KEY_DURATION).takeIf { it > 0L }
             } else null
         }.maxOrNull()?.div(1000L)?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt()
