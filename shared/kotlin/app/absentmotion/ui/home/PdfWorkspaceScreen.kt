@@ -46,6 +46,7 @@ import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.min
 
 @Composable
 internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
@@ -84,13 +85,19 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
         value = null
         val renderer = document?.renderer ?: return@produceState
         value = withContext(Dispatchers.IO) {
-            val page = renderer.openPage(pageIndex)
             try {
-                val scale = (1600f / page.width).coerceAtMost(3f)
-                Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).also {
-                    page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                }
-            } finally { page.close() }
+                if (renderer.pageCount <= 0) return@withContext null
+                val page = renderer.openPage(pageIndex.coerceIn(0, renderer.pageCount - 1))
+                try {
+                    val scale = min(1600f / page.width, 2200f / page.height).coerceAtMost(2f)
+                    Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).also {
+                        page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    }
+                } finally { page.close() }
+            } catch (failure: Throwable) {
+                error = failure.message ?: "Не удалось отобразить страницу"
+                null
+            }
         }
     }
 
