@@ -67,6 +67,8 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
     var saturation by remember { mutableFloatStateOf(1f) }
     var rotation by remember { mutableStateOf(0) }
     var cropMode by remember { mutableIntStateOf(0) }
+    var cropPositionX by remember { mutableFloatStateOf(0.5f) }
+    var cropPositionY by remember { mutableFloatStateOf(0.5f) }
     var flipHorizontal by remember { mutableStateOf(false) }
     var flipVertical by remember { mutableStateOf(false) }
     var filterMode by remember { mutableIntStateOf(0) }
@@ -89,6 +91,8 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                     saturation = 1f
                     rotation = 0
                     cropMode = 0
+                    cropPositionX = 0.5f
+                    cropPositionY = 0.5f
                     flipHorizontal = false
                     flipVertical = false
                     filterMode = 0
@@ -134,11 +138,11 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
             pendingPng = null
         }
     }
-    val preview by produceState<Bitmap?>(null, source, brightness, contrast, saturation, rotation, cropMode, flipHorizontal, flipVertical, filterMode) {
+    val preview by produceState<Bitmap?>(null, source, brightness, contrast, saturation, rotation, cropMode, cropPositionX, cropPositionY, flipHorizontal, flipVertical, filterMode) {
         value = null
         val input = source ?: return@produceState
         value = withContext(Dispatchers.Default) {
-            renderPhoto(input, brightness, contrast, saturation, rotation, cropMode, flipHorizontal, flipVertical, filterMode)
+            renderPhoto(input, brightness, contrast, saturation, rotation, cropMode, cropPositionX, cropPositionY, flipHorizontal, flipVertical, filterMode)
         }
     }
     DisposableEffect(preview) {
@@ -194,13 +198,24 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                         Button(onClick = { cropMode = index }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (cropMode == index) Am.Navy else Am.Card, contentColor = if (cropMode == index) Am.OnNavy else Am.HomeInk)) { Text(label, fontSize = 10.sp) }
                     }
                 }
+                if (cropMode != 0 && source != null) {
+                    val ratio = when (cropMode) { 1 -> 1f; 2 -> 4f / 3f; else -> 16f / 9f }
+                    val sourceRatio = source!!.width.toFloat() / source!!.height.coerceAtLeast(1)
+                    val canMoveX = sourceRatio > ratio
+                    val canMoveY = sourceRatio < ratio
+                    Text("ПОЛОЖЕНИЕ ОБЛАСТИ КАДРИРОВАНИЯ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("По горизонтали: ${(cropPositionX * 100).toInt()}%", color = Am.HomeInk, fontSize = 12.sp)
+                    Slider(value = cropPositionX, onValueChange = { cropPositionX = it }, valueRange = 0f..1f, enabled = canMoveX)
+                    Text("По вертикали: ${(cropPositionY * 100).toInt()}%", color = Am.HomeInk, fontSize = 12.sp)
+                    Slider(value = cropPositionY, onValueChange = { cropPositionY = it }, valueRange = 0f..1f, enabled = canMoveY)
+                }
                 Text("ЦВЕТОВОЙ ФИЛЬТР", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("Обычный", "Ч/Б", "Сепия", "Негатив").forEachIndexed { index, label ->
                         Button(onClick = { filterMode = index }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (filterMode == index) Am.Navy else Am.Card, contentColor = if (filterMode == index) Am.OnNavy else Am.HomeInk)) { Text(label, fontSize = 11.sp) }
                     }
                 }
-                Button(onClick = { showOriginalPhoto = false; brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0; cropMode = 0; flipHorizontal = false; flipVertical = false; filterMode = 0 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить настройки") }
+                Button(onClick = { showOriginalPhoto = false; brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0; cropMode = 0; cropPositionX = 0.5f; cropPositionY = 0.5f; flipHorizontal = false; flipVertical = false; filterMode = 0 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить настройки") }
                 Text("Качество JPEG: $jpegQuality%", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = jpegQuality.toFloat(), onValueChange = { jpegQuality = it.toInt() }, valueRange = 50f..100f, steps = 49, enabled = preview != null)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -341,6 +356,8 @@ private fun renderPhoto(
     saturation: Float,
     rotation: Int,
     cropMode: Int,
+    cropPositionX: Float,
+    cropPositionY: Float,
     flipHorizontal: Boolean,
     flipVertical: Boolean,
     filterMode: Int,
@@ -357,7 +374,11 @@ private fun renderPhoto(
             cropWidth = source.width
             cropHeight = (cropWidth / targetRatio).toInt().coerceIn(1, source.height)
         }
-        Bitmap.createBitmap(source, (source.width - cropWidth) / 2, (source.height - cropHeight) / 2, cropWidth, cropHeight)
+        val maxLeft = (source.width - cropWidth).coerceAtLeast(0)
+        val maxTop = (source.height - cropHeight).coerceAtLeast(0)
+        val left = (maxLeft * cropPositionX.coerceIn(0f, 1f)).toInt()
+        val top = (maxTop * cropPositionY.coerceIn(0f, 1f)).toInt()
+        Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
     } else source
     val adjusted = Bitmap.createBitmap(crop.width, crop.height, Bitmap.Config.ARGB_8888)
     val contrastOffset = 128f * (1f - contrast) + brightness * 2.55f
