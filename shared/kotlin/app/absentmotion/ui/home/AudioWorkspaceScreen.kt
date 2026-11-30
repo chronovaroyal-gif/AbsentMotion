@@ -74,6 +74,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var mixGeneration by remember { mutableIntStateOf(0) }
     var mixStatus by remember { mutableStateOf<String?>(null) }
     var mixMasterVolume by remember { mutableFloatStateOf(1f) }
+    var soloTrackIndex by remember { mutableIntStateOf(-1) }
     var selected by remember { mutableIntStateOf(0) }
     var title by remember { mutableStateOf("Аудиофайл не выбран") }
     var duration by remember { mutableIntStateOf(0) }
@@ -351,7 +352,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     onValueChange = { master ->
                         mixMasterVolume = master
                         mixPlayers.forEachIndexed { index, active ->
-                            val gain = if (trackMuted.getOrNull(index) == true) 0f else trackGains.getOrElse(index) { 1f }
+                            val gain = if (trackMuted.getOrNull(index) == true || (soloTrackIndex >= 0 && soloTrackIndex != index)) 0f else trackGains.getOrElse(index) { 1f }
                             runCatching { active.setVolume(gain * master, gain * master) }
                         }
                     },
@@ -384,7 +385,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                         mixPlayers.add(layer)
                                         layer.setOnPreparedListener { ready ->
                                             if (generation != mixGeneration) return@setOnPreparedListener
-                                            val gain = (if (trackMuted.getOrNull(index) == true) 0f else gains.getOrElse(index) { 1f }) * mixMasterVolume
+                                            val gain = (if (trackMuted.getOrNull(index) == true || (soloTrackIndex >= 0 && soloTrackIndex != index)) 0f else gains.getOrElse(index) { 1f }) * mixMasterVolume
                                             ready.setVolume(gain, gain)
                                             mixPreparedCount += 1
                                             if (mixPreparedCount == sources.size && generation == mixGeneration) {
@@ -567,13 +568,29 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Громкость дорожки: ${(trackGains.getOrElse(index) { 1f } * 100).toInt()}%", color = Am.HomeMid, fontSize = 11.sp)
-                        Button(onClick = {
-                            val muted = trackMuted.getOrNull(index) == true
-                            if (index in trackMuted.indices) trackMuted[index] = !muted
-                            val effectiveGain = (if (!muted) 0f else trackGains.getOrElse(index) { 1f }) * mixMasterVolume
-                            mixPlayers.getOrNull(index)?.setVolume(effectiveGain, effectiveGain)
-                        }, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) {
-                            Text(if (trackMuted.getOrNull(index) == true) "Включить" else "Без звука")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(
+                                onClick = {
+                                    soloTrackIndex = if (soloTrackIndex == index) -1 else index
+                                    mixPlayers.forEachIndexed { playerIndex, active ->
+                                        val muted = trackMuted.getOrNull(playerIndex) == true
+                                        val soloedOut = soloTrackIndex >= 0 && soloTrackIndex != playerIndex
+                                        val gain = if (muted || soloedOut) 0f else trackGains.getOrElse(playerIndex) { 1f } * mixMasterVolume
+                                        runCatching { active.setVolume(gain, gain) }
+                                    }
+                                },
+                                enabled = !mixPreparing,
+                                colors = ButtonDefaults.buttonColors(containerColor = if (soloTrackIndex == index) Am.Navy else Am.Card, contentColor = if (soloTrackIndex == index) Am.OnNavy else Am.HomeInk),
+                            ) { Text(if (soloTrackIndex == index) "Соло ✓" else "Соло") }
+                            Button(onClick = {
+                                val muted = trackMuted.getOrNull(index) == true
+                                if (index in trackMuted.indices) trackMuted[index] = !muted
+                                val soloedOut = soloTrackIndex >= 0 && soloTrackIndex != index
+                                val effectiveGain = if (!muted || soloedOut) 0f else trackGains.getOrElse(index) { 1f } * mixMasterVolume
+                                mixPlayers.getOrNull(index)?.setVolume(effectiveGain, effectiveGain)
+                            }, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) {
+                                Text(if (trackMuted.getOrNull(index) == true) "Включить" else "Без звука")
+                            }
                         }
                     }
                     Slider(
@@ -581,7 +598,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                         onValueChange = { gain ->
                             if (index in trackGains.indices) {
                                 trackGains[index] = gain
-                                val effectiveGain = (if (trackMuted.getOrNull(index) == true) 0f else gain) * mixMasterVolume
+                                val effectiveGain = (if (trackMuted.getOrNull(index) == true || (soloTrackIndex >= 0 && soloTrackIndex != index)) 0f else gain) * mixMasterVolume
                                 mixPlayers.getOrNull(index)?.setVolume(effectiveGain, effectiveGain)
                             }
                         },
