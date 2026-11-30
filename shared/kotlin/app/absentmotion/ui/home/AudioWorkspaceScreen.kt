@@ -86,19 +86,24 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             val directory = context.getExternalFilesDir(null) ?: throw IllegalStateException("Нет доступной папки для записи")
             val file = File(directory, "NexCut-recording-${System.currentTimeMillis()}.m4a")
             val active = createAudioRecorder(context)
-            active.setAudioSource(MediaRecorder.AudioSource.MIC)
-            active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            active.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            active.setAudioEncodingBitRate(192_000)
-            active.setAudioSamplingRate(48_000)
-            active.setOutputFile(file.absolutePath)
-            active.prepare()
-            active.start()
-            recorder = active
-            recordingFile = file
-            recording = true
-            recordPaused = false
-            recordStatus = "Идёт запись…"
+            try {
+                active.setAudioSource(MediaRecorder.AudioSource.MIC)
+                active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                active.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                active.setAudioEncodingBitRate(192_000)
+                active.setAudioSamplingRate(48_000)
+                active.setOutputFile(file.absolutePath)
+                active.prepare()
+                active.start()
+                recorder = active
+                recordingFile = file
+                recording = true
+                recordPaused = false
+                recordStatus = "Идёт запись…"
+            } catch (failure: Throwable) {
+                active.release()
+                throw failure
+            }
         }.onFailure {
             recorder?.release()
             recorder = null
