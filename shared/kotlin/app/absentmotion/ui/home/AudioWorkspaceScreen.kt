@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Slider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -538,7 +539,15 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
                 ) { Text(if (mixExporting) "Отменить экспорт микса" else "Экспортировать общий микс · WAV") }
                 mixExportStatus?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
-                if (mixExporting) Text("Готово: ${(mixExportProgress * 100).toInt()}%", color = Am.HomeMid, fontSize = 11.sp)
+                if (mixExporting) {
+                    LinearProgressIndicator(
+                        progress = { mixExportProgress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Am.Navy,
+                        trackColor = Am.Card,
+                    )
+                    Text("Готово: ${(mixExportProgress * 100).toInt()}%", color = Am.HomeMid, fontSize = 11.sp)
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
