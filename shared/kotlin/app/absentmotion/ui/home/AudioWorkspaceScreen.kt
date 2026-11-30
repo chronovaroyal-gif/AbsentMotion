@@ -15,6 +15,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Canvas
@@ -86,6 +90,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var mixStatus by remember { mutableStateOf<String?>(null) }
     var mixExportStatus by remember { mutableStateOf<String?>(null) }
     var mixExporting by remember { mutableStateOf(false) }
+    var mixExportJob by remember { mutableStateOf<Job?>(null) }
     var mixMasterVolume by remember { mutableFloatStateOf(1f) }
     var soloTrackIndex by remember { mutableIntStateOf(-1) }
     fun remapSoloTrack(from: Int, to: Int) {
@@ -176,18 +181,22 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             val fadesOut = trackFadeOutMs.toList()
             val solo = soloTrackIndex
             val master = mixMasterVolume
-            scope.launch {
+            mixExportJob = scope.launch {
                 mixExporting = true
                 mixExportStatus = "Сведение и экспорт WAV…"
-                mixExportStatus = try {
-                    runCatching {
-                        withContext(Dispatchers.IO) {
-                            exportAudioMix(context, sources, gains, muted, offsets, fadesIn, fadesOut, solo, master, target)
-                        }
-                        "Готовый WAV-микс сохранён"
-                    }.getOrElse { "Ошибка экспорта микса: ${it.message ?: "не удалось обработать дорожки"}" }
+                try {
+                    withContext(Dispatchers.IO) {
+                        exportAudioMix(context, sources, gains, muted, offsets, fadesIn, fadesOut, solo, master, target)
+                    }
+                    mixExportStatus = "Готовый WAV-микс сохранён"
+                } catch (cancelled: CancellationException) {
+                    mixExportStatus = "Экспорт отменён"
+                    throw cancelled
+                } catch (error: Throwable) {
+                    mixExportStatus = "Ошибка экспорта микса: ${error.message ?: "не удалось обработать дорожки"}"
                 } finally {
                     mixExporting = false
+                    mixExportJob = null
                 }
             }
         }
@@ -214,6 +223,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             runCatching { latestRecorder?.release() }
             mixPlayers.forEach { runCatching { it.stop() }; runCatching { it.release() } }
             mixPlayers.clear()
+            mixExportJob?.cancel()
         }
     }
     LaunchedEffect(tracks.toList(), selected) {
@@ -435,11 +445,14 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 )
                 Text("Одновременное прослушивание всех добавленных файлов. Громкость каждой дорожки настраивается отдельно.", color = Am.HomeMid, fontSize = 12.sp)
                 Button(
-                    onClick = { mixExportPicker.launch("NexCut-Audio-Mix.wav") },
-                    enabled = tracks.isNotEmpty() && !mixPreparing && !mixExporting,
+                    onClick = {
+                        if (mixExporting) mixExportJob?.cancel()
+                        else mixExportPicker.launch("NexCut-Audio-Mix.wav")
+                    },
+                    enabled = mixExporting || (tracks.isNotEmpty() && !mixPreparing),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
-                ) { Text(if (mixExporting) "Экспорт микса…" else "Экспортировать общий микс · WAV") }
+                ) { Text(if (mixExporting) "Отменить экспорт микса" else "Экспортировать общий микс · WAV") }
                 mixExportStatus?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
@@ -939,7 +952,7 @@ private fun audioDurationMs(context: android.content.Context, uri: Uri): Int {
     }
 }
 
-private fun exportAudioMix(
+private suspend fun exportAudioMix(
     context: android.content.Context,
     sources: List<Uri>,
     gains: List<Float>,
@@ -1001,6 +1014,7 @@ private fun exportAudioMix(
             var frame = 0L
             val blockFrames = 16_384L
             while (frame < totalFrames) {
+                currentCoroutineContext().ensureActive()
                 val next = minOf(totalFrames, frame + blockFrames)
                 val fromUs = frame * 1_000_000L / rate
                 val toUs = next * 1_000_000L / rate
