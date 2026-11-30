@@ -69,6 +69,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
     var flipHorizontal by remember { mutableStateOf(false) }
     var flipVertical by remember { mutableStateOf(false) }
     var filterMode by remember { mutableIntStateOf(0) }
+    var jpegQuality by remember { mutableIntStateOf(95) }
     var message by remember { mutableStateOf<String?>(null) }
     var pendingJpeg by remember { mutableStateOf<ByteArray?>(null) }
     var pendingPng by remember { mutableStateOf<ByteArray?>(null) }
@@ -196,6 +197,8 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                     }
                 }
                 Button(onClick = { brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0; cropMode = 0; flipHorizontal = false; flipVertical = false; filterMode = 0 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить настройки") }
+                Text("Качество JPEG: $jpegQuality%", color = Am.HomeInk, fontSize = 13.sp)
+                Slider(value = jpegQuality.toFloat(), onValueChange = { jpegQuality = it.toInt() }, valueRange = 50f..100f, steps = 49, enabled = preview != null)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
@@ -230,7 +233,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                                     message = "Подготовка JPEG…"
                                     val bytes = withContext(Dispatchers.Default) {
                                         ByteArrayOutputStream().use { output ->
-                                            check(snapshot.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось обработать изображение" }
+                                            check(snapshot.compress(Bitmap.CompressFormat.JPEG, jpegQuality, output)) { "Не удалось обработать изображение" }
                                             output.toByteArray()
                                         }
                                     }
@@ -258,7 +261,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                                         val shared = withContext(Dispatchers.IO) {
                                             createNexCutShareUri(context, "Photo.jpg") { file ->
                                                 file.outputStream().use { output ->
-                                                    check(snapshot.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+                                                    check(snapshot.compress(Bitmap.CompressFormat.JPEG, jpegQuality, output)) { "Не удалось подготовить JPEG" }
                                                 }
                                             }
                                         }
@@ -285,7 +288,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                                         val shared = withContext(Dispatchers.IO) {
                                             createNexCutShareUri(context, "Photo.jpg") { file ->
                                                 file.outputStream().use { output ->
-                                                    check(snapshot.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+                                                    check(snapshot.compress(Bitmap.CompressFormat.JPEG, jpegQuality, output)) { "Не удалось подготовить JPEG" }
                                                 }
                                             }
                                         }
