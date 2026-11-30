@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -273,7 +275,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 }
             }
         } else {
-            Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("ПЛЕЕР", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(title, color = Am.HomeInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                 Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(14.dp)).background(Am.Card), contentAlignment = Alignment.Center) {
