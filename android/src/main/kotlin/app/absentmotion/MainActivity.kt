@@ -361,6 +361,8 @@ class MainActivity : ComponentActivity() {
                                             onHistory = { historyFor = Triple(it.id, it.title, it.damaged) }, onSettings = deskMenu::openSettings, changes = projectsChanged,
                                             newTick = deskNewTick, onCollect = ::collectMedia, engine = { engine },
                                             onImportLink = { if (!opening && !openingProject) projectLinkInput = "" },
+                                            onOpenAnimation = { startActivity(Intent(this@MainActivity, com.donnclab.kinetiframe.MainActivity::class.java)) },
+                                            onOpenMotionGraphics = { startActivity(Intent(this@MainActivity, io.github.rustys90.motionforge.MainActivity::class.java)) },
                                         )
                                     }
                                 }
