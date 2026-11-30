@@ -4,7 +4,7 @@
     <style name="Theme.NexCut.AnimationStarting" parent="Theme.SplashScreen.IconBackground">
         <item name="windowSplashScreenBackground">#F5F0FF</item>
         <item name="windowSplashScreenIconBackgroundColor">#FFFFFF</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/nexcut_splash_mark</item>
         <item name="postSplashScreenTheme">@style/Theme.KinetiFrame</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
