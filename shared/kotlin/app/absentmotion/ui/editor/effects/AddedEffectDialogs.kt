@@ -548,7 +548,6 @@ private fun ProjectEffectsDialog(prompt: ProjectEffectPrompt, answer: (ProjectEf
             },
             confirmButton = { EffectDialogButton(if (prompt.updates.isNotEmpty()) R.string.added_effect_update else R.string.added_effect_from_file, onClick = pick) },
             dismissButton = {
-                if (prompt.look) EffectDialogButton(R.string.added_effect_community_look, primary = false) { answer(ProjectEffectAnswer.Look) }
                 EffectDialogButton(R.string.added_effect_open_anyway, primary = false, onClick = open)
             },
             containerColor = Am.Card,
