@@ -64,17 +64,23 @@ jobs:
           NEXCUT_SIGNING_KEY_BASE64: ${{ secrets.NEXCUT_SIGNING_KEY_BASE64 }}
           NEXCUT_SIGNING_PASSWORD: ${{ secrets.NEXCUT_SIGNING_PASSWORD }}
         run: |
-          set -euo pipefail
+          set -eu
 
-          echo "=== CHECK PASSWORD FORMAT ==="
-          echo "Password length: ${#NEXCUT_SIGNING_PASSWORD}"
-
-          if [[ "$NEXCUT_SIGNING_PASSWORD" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "Password format: OK"
-          else
-            echo "::error::GitHub password secret has an invalid format."
+          echo "=== NORMALIZE AND CHECK PASSWORD ==="
+          NEXCUT_SIGNING_PASSWORD="$(printf '%s' "$NEXCUT_SIGNING_PASSWORD" | tr -d '\r\n')"
+          export NEXCUT_SIGNING_PASSWORD
+          echo "Password length after newline cleanup: ${#NEXCUT_SIGNING_PASSWORD}"
+          if [ "${#NEXCUT_SIGNING_PASSWORD}" -ne 64 ]; then
+            echo "::error::Signing password must contain exactly 64 hexadecimal characters after newline cleanup."
             exit 1
           fi
+          case "$NEXCUT_SIGNING_PASSWORD" in
+            *[!0-9a-f]*)
+              echo "::error::Signing password contains characters outside lowercase hexadecimal."
+              exit 1
+              ;;
+          esac
+          echo "Password format: OK"
 
           echo "=== DECODE KEYSTORE ==="
           test -n "$NEXCUT_SIGNING_KEY_BASE64"
@@ -103,7 +109,7 @@ jobs:
 
           mv "$APK.signed" "$APK"
           rm -f build/nexcut-release.p12
-          
+
       - name: Validate APK packaging and signature
         run: python3 tools/apk_check.py --any-signer android/build/outputs/apk/foss/release/*.apk
 
