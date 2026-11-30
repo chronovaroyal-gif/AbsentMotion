@@ -302,17 +302,47 @@ class EditorState(private val context: Context, val media: MediaFiles) {
 
     // ---------- project persistence ----------
 
+    private fun projectFile(name: String): File? {
+        val safe = name.trim()
+            .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            .takeIf { it.isNotBlank() } ?: return null
+        val directory = projectDir.canonicalFile
+        val file = File(directory, "$safe.json").canonicalFile
+        return file.takeIf { it.parentFile == directory }
+    }
+
     fun save(name: String): Boolean {
+        val safe = name.trim()
+            .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            .takeIf { it.isNotBlank() }
+            ?: return false.also { toast("Введите название проекта") }
+        val target = projectFile(safe) ?: return false
+        val temporary = File(projectDir, ".$safe.\${java.util.UUID.randomUUID()}.tmp")
+        val backup = File(projectDir, ".$safe.\${java.util.UUID.randomUUID()}.bak")
         return try {
-            val safe = name.trim().ifEmpty { return false }.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-            File(projectDir, "$safe.json").writeText(
-                io.github.rustys90.motionforge.model.JsonIO.projectToString(project)
-            )
+            val serialized = io.github.rustys90.motionforge.model.JsonIO.projectToString(project)
+            temporary.writeText(serialized)
+            if (io.github.rustys90.motionforge.model.JsonIO.projectFromString(temporary.readText()) == null) {
+                throw IllegalStateException("Не удалось проверить файл проекта")
+            }
+            val hadPrevious = target.exists()
+            if (hadPrevious && !target.renameTo(backup)) {
+                throw IllegalStateException("Не удалось подготовить предыдущую версию")
+            }
+            if (!temporary.renameTo(target)) {
+                if (hadPrevious) backup.renameTo(target)
+                throw IllegalStateException("Не удалось завершить сохранение")
+            }
+            backup.delete()
             toast("Сохранено: $safe")
             true
         } catch (e: Exception) {
-            toast("Не удалось сохранить: ${e.message}")
+            temporary.delete()
+            if (backup.exists() && !target.exists()) backup.renameTo(target)
+            toast("Не удалось сохранить: \${e.message}")
             false
+        } finally {
+            temporary.delete()
         }
     }
 
@@ -322,8 +352,8 @@ class EditorState(private val context: Context, val media: MediaFiles) {
             ?.sorted() ?: emptyList()
 
     fun open(name: String): Boolean {
-        val file = File(projectDir, "$name.json")
-        val p = file.takeIf { it.exists() }
+        val file = projectFile(name)
+        val p = file?.takeIf { it.isFile }
             ?.let { io.github.rustys90.motionforge.model.JsonIO.projectFromString(it.readText()) }
             ?: return false.also { toast("Не удалось открыть: $name") }
         pushUndo()
