@@ -1,5 +1,7 @@
 name: NexCut full APK
 
+# Signing diagnostics: validate the GitHub secret and PKCS12 before APK signing.
+
 concurrency:
   group: nexcut-full-apk-${{ github.ref }}
   cancel-in-progress: true
