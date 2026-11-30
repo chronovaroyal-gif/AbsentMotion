@@ -328,10 +328,19 @@ class EditorState(private val context: Context, val media: MediaFiles) {
             toast("Слой заблокирован")
             return
         }
+        if (!value.isFinite()) {
+            toast("Значение должно быть конечным числом")
+            return
+        }
+        val safeValue = when (prop) {
+            AnimProperty.OPACITY -> value.coerceIn(0f, 1f)
+            else -> value.coerceIn(-1_000_000f, 1_000_000f)
+        }
+        if (layer.baseValue(prop) == safeValue && layer.keyframeAt(prop, currentTimeMs)?.value == safeValue) return
         if (recordUndo) pushUndo()
-        layer.setBaseValue(prop, value)
+        layer.setBaseValue(prop, safeValue)
         // Keep the keyframe at the playhead in sync if one exists there.
-        layer.keyframeAt(prop, currentTimeMs)?.value = value
+        layer.keyframeAt(prop, currentTimeMs)?.value = safeValue
         touch()
     }
 
@@ -371,7 +380,8 @@ class EditorState(private val context: Context, val media: MediaFiles) {
         }
         val kf = layer.keyframeAt(prop, fromMs) ?: return
         val targetTime = toMs.coerceIn(0L, project.comp.durationMs)
-        if (targetTime != fromMs && layer.keyframeAt(prop, targetTime) != null) {
+        if (targetTime == fromMs) return
+        if (layer.keyframeAt(prop, targetTime) != null) {
             toast("На этой позиции уже есть ключевой кадр")
             return
         }
