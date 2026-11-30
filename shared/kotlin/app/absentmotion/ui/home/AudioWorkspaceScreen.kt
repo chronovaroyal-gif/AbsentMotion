@@ -93,6 +93,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var playing by remember { mutableStateOf(false) }
     var previewingTrim by remember { mutableStateOf(false) }
+    var loopTrim by remember { mutableStateOf(false) }
     var prepared by remember { mutableStateOf(false) }
     var continuePlaylist by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -224,12 +225,16 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
         while (playing && prepared) {
             position = runCatching { player.currentPosition }.getOrDefault(position)
             if (previewingTrim && position >= trimEnd) {
-                runCatching { player.pause() }
-                playing = false
-                previewingTrim = false
                 position = trimStart
                 runCatching { player.seekTo(trimStart) }
-                break
+                if (loopTrim) {
+                    delay(40)
+                } else {
+                    runCatching { player.pause() }
+                    playing = false
+                    previewingTrim = false
+                    break
+                }
             }
             delay(100)
         }
@@ -524,6 +529,15 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                         enabled = prepared && trimEnd - trimStart >= 250,
                         modifier = Modifier.weight(1f),
                     ) { Text("Прослушать фрагмент") }
+                    Button(
+                        onClick = { loopTrim = !loopTrim },
+                        enabled = prepared && trimEnd - trimStart >= 250,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (loopTrim) Am.Navy else Am.Card,
+                            contentColor = if (loopTrim) Am.OnNavy else Am.HomeInk,
+                        ),
+                    ) { Text(if (loopTrim) "Повтор: вкл." else "Повтор") }
                     Button(
                         onClick = { exportPicker.launch("NexCut-Audio-trim.m4a") },
                         enabled = prepared && trimEnd - trimStart >= 250,
