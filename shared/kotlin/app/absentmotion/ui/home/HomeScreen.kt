@@ -140,7 +140,6 @@ import app.absentmotion.ui.adaptive.LocalAdaptiveSpace
 import app.absentmotion.ui.adaptive.adaptiveWindowIsWide
 import app.absentmotion.platform.sheetDialogProperties
 import app.absentmotion.library.AppSettings
-import app.absentmotion.library.CommunityInfo
 import app.absentmotion.library.ImportReport
 import app.absentmotion.library.ProjectInfo
 import app.absentmotion.library.ProjectStore
@@ -661,7 +660,7 @@ private fun ImportButtons(onDismiss: () -> Unit, onOpen: () -> Unit) {
 @Composable
 private fun ImportReports(reports: List<ImportReport>) {
     for (report in reports) {
-        if (reports.size > 1 && report.community == null) Text(report.title, Modifier.padding(top = 8.dp), color = Am.Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        if (reports.size > 1) Text(report.title, Modifier.padding(top = 8.dp), color = Am.Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         for ((heading, lines) in report.sections) {
             Text(heading.text(), Modifier.padding(top = 8.dp), color = Am.Navy, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             for (line in lines) Text("\u2022 ${line.text()}", color = Am.Navy, fontSize = 14.sp, lineHeight = 19.sp)
@@ -669,34 +668,6 @@ private fun ImportReports(reports: List<ImportReport>) {
     }
 }
 
-@Composable
-internal fun CommunityCard(info: CommunityInfo) {
-    val picture = remember(info) {
-        info.thumbnail?.let { bytes ->
-            runCatching {
-                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                val sampled = android.graphics.BitmapFactory.Options().apply { inSampleSize = app.absentmotion.media.pictureSample(maxOf(bounds.outWidth, bounds.outHeight), 1024) }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, sampled)?.asImageBitmap()
-            }.getOrNull()
-        }
-    }
-    val details: @Composable () -> Unit = {
-        Text(info.title, Modifier.padding(top = 4.dp), color = Am.Navy, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        if (info.creator.isNotEmpty()) Text(stringResource(R.string.community_by, info.creator), color = Am.Navy.copy(alpha = 0.7f), fontSize = 14.sp)
-        if (info.description.isNotEmpty()) Text(info.description, color = Am.Navy, fontSize = 14.sp, lineHeight = 19.sp)
-        if (info.tags.isNotEmpty()) Text(info.tags.joinToString("  \u00B7  "), color = Am.Navy.copy(alpha = 0.7f), fontSize = 13.sp)
-    }
-    if (LocalAdaptiveSpace.current?.wide == true && picture != null) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Image(picture, null, Modifier.weight(0.4f).heightIn(max = 300.dp).aspectRatio((picture.width.toFloat() / picture.height).coerceIn(0.2f, 5f)).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Fit)
-            Column(Modifier.weight(0.6f), verticalArrangement = Arrangement.spacedBy(4.dp)) { details() }
-        }
-    } else Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        picture?.let { Image(it, null, Modifier.fillMaxWidth().aspectRatio((it.width.toFloat() / it.height).coerceIn(0.2f, 5f)).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Fit) }
-        details()
-    }
-}
 
 @Composable
 internal fun DateLabel(text: String, first: Boolean, modifier: Modifier = Modifier) {
