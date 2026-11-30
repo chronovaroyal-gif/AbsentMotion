@@ -501,6 +501,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             Button(onClick = { saveProjectPicker.launch("NexCut-Audio.ncaudio.json") }, enabled = tracks.isNotEmpty() && !mixExporting, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Сохранить проект") }
         }
         projectStatus?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp), color = Am.HomeMid, fontSize = 12.sp) }
+        Text("Проект сохраняет настройки и ссылки на исходные файлы; сами аудиофайлы не копируются.", Modifier.fillMaxWidth().padding(horizontal = 16.dp), color = Am.HomeMid, fontSize = 10.sp)
 
         if (recording) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
