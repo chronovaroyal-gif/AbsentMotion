@@ -211,18 +211,50 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     Button(onClick = { exposure = 0f; contrast = 1f; saturation = 1f; temperature = 0f; tint = 0f }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить") }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.End) {
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 Button(onClick = {
                     val bitmap = info?.bitmap ?: return@Button
                     val output = ByteArrayOutputStream()
                     val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(matrix.values)) }
                     val rendered = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-                    android.graphics.Canvas(rendered).drawBitmap(bitmap, 0f, 0f, paint)
-                    rendered.compress(Bitmap.CompressFormat.JPEG, 95, output)
-                    pendingJpeg = output.toByteArray()
-                    status = "Выберите место сохранения JPEG."
-                    saver.launch("NexCut-RAW.jpg")
+                    try {
+                        android.graphics.Canvas(rendered).drawBitmap(bitmap, 0f, 0f, paint)
+                        check(rendered.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+                        pendingJpeg = output.toByteArray()
+                        status = "Выберите место сохранения JPEG."
+                        saver.launch("NexCut-RAW.jpg")
+                    } finally {
+                        rendered.recycle()
+                    }
                 }, enabled = info?.bitmap != null) { Text("Экспорт JPEG") }
+                Button(
+                    onClick = {
+                        val bitmap = info?.bitmap ?: return@Button
+                        scope.launch {
+                            status = "Подготовка передачи…"
+                            runCatching {
+                                val shared = withContext(Dispatchers.IO) {
+                                    createNexCutShareUri(context, "RAW.jpg") { file ->
+                                        val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(matrix.values)) }
+                                        val rendered = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+                                        try {
+                                            android.graphics.Canvas(rendered).drawBitmap(bitmap, 0f, 0f, paint)
+                                            file.outputStream().use { output ->
+                                                check(rendered.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+                                            }
+                                        } finally {
+                                            rendered.recycle()
+                                        }
+                                    }
+                                }
+                                handoffToNexCut(context, shared, "image/jpeg")
+                                status = "Проявленный кадр передан в NexCut Video"
+                            }.onFailure { status = it.message ?: "Не удалось передать кадр" }
+                        }
+                    },
+                    enabled = info?.bitmap != null,
+                    colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                ) { Text("В NexCut Video") }
             }
             status?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = Am.HomeMid, fontSize = 11.sp) }
         }
