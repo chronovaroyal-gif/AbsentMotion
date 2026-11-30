@@ -26,7 +26,14 @@ class AudioWritersTest {
 
     @Test fun samplesAreLittleEndian() {
         assertArrayEquals(byteArrayOf(0x34, 0x12, 0xFF.toByte(), 0xFF.toByte()), pcm16(shortArrayOf(0x1234, -1)))
-        assertArrayEquals(byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0x7F, 1, 0, 0x80.toByte(), 0, 0, 0), pcm24(floatArrayOf(1.5f, -1f, 0f)))
+        assertArrayEquals(
+            byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0x7F, 0, 0, 0x80.toByte(), 0, 0, 0),
+            pcm24(floatArrayOf(1.5f, -1f, 0f)),
+        )
+        assertArrayEquals(
+            byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0x7F, 0, 0, 0x80.toByte(), 0, 0, 0),
+            pcm24(floatArrayOf(Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NaN)),
+        )
         assertArrayEquals(floatArrayOf(0.5f, -0.25f), monoFloats(floatArrayOf(1f, 0f, -0.5f, 0f), 1), 0f)
     }
 
@@ -53,6 +60,23 @@ class AudioWritersTest {
         assertFalse(wavFits(48_000L * (4 * 3600 + 8 * 60 + 34), 2, 24))
         assertTrue(wavFits(48_000L * (4 * 3600 + 8 * 60 + 33), 2, 24))
         assertTrue(wavFits(44_100L * 3 * 3600, 2, 16))
+        assertFalse(wavFits(Long.MAX_VALUE, 2, 24))
+        assertFalse(wavFits(-1, 2, 16))
+        assertFalse(wavFits(100, 8, 24))
+    }
+
+    @Test fun wavHeaderRejectsInvalidFormatsAndOversizedDataInsteadOfSilentlyTruncating() {
+        assertEquals(44, wavHeader(48000, 2, 24, 0).size)
+        for (invalid in listOf(
+            { wavHeader(0, 2, 24, 0) },
+            { wavHeader(48000, 8, 24, 0) },
+            { wavHeader(48000, 2, 20, 0) },
+            { wavHeader(48000, 2, 24, 0x1_0000_0000L) },
+        )) {
+            var rejected = false
+            try { invalid() } catch (_: IllegalArgumentException) { rejected = true }
+            assertTrue("Invalid WAV header input must be rejected", rejected)
+        }
     }
 
     @Test fun audioOnlySizesFollowTheFormat() {
