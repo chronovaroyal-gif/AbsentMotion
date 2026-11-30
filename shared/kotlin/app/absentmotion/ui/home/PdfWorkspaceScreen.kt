@@ -359,6 +359,8 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                     enabled = bitmap != null && error == null,
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
                 ) { Text("PDF") }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = {
                         val page = bitmap ?: return@Button
@@ -380,6 +382,8 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                     enabled = bitmap != null,
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
                 ) { Text("В NexCut Video") }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = {
                         val page = bitmap ?: return@Button
