@@ -75,6 +75,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     val trackGains = remember { mutableStateListOf<Float>() }
     val trackMuted = remember { mutableStateListOf<Boolean>() }
     val trackOffsetsMs = remember { mutableStateListOf<Int>() }
+    val trackFadeInMs = remember { mutableStateListOf<Int>() }
+    val trackFadeOutMs = remember { mutableStateListOf<Int>() }
     val mixPlayers = remember { mutableStateListOf<MediaPlayer>() }
     var mixPreparing by remember { mutableStateOf(false) }
     var mixPlaying by remember { mutableStateOf(false) }
@@ -170,6 +172,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             val gains = trackGains.toList()
             val muted = trackMuted.toList()
             val offsets = trackOffsetsMs.toList()
+            val fadesIn = trackFadeInMs.toList()
+            val fadesOut = trackFadeOutMs.toList()
             val solo = soloTrackIndex
             val master = mixMasterVolume
             scope.launch {
@@ -178,7 +182,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 mixExportStatus = try {
                     runCatching {
                         withContext(Dispatchers.IO) {
-                            exportAudioMix(context, sources, gains, muted, offsets, solo, master, target)
+                            exportAudioMix(context, sources, gains, muted, offsets, fadesIn, fadesOut, solo, master, target)
                         }
                         "Готовый WAV-микс сохранён"
                     }.getOrElse { "Ошибка экспорта микса: ${it.message ?: "не удалось обработать дорожки"}" }
@@ -198,6 +202,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             trackGains.addAll(List(added.size) { 1f })
             trackMuted.addAll(List(added.size) { false })
             trackOffsetsMs.addAll(List(added.size) { 0 })
+            trackFadeInMs.addAll(List(added.size) { 0 })
+            trackFadeOutMs.addAll(List(added.size) { 0 })
         }
     }
     DisposableEffect(Unit) {
@@ -298,6 +304,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 trackGains.add(1f)
                                 trackMuted.add(false)
                                 trackOffsetsMs.add(0)
+                                trackFadeInMs.add(0)
+                                trackFadeOutMs.add(0)
                                 selected = tracks.lastIndex
                                 recordStatus = "Запись добавлена в список аудио"
                             } else {
@@ -639,6 +647,10 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     trackMuted.add(index - 1, muted)
                                     val offset = trackOffsetsMs.removeAt(index)
                                     trackOffsetsMs.add(index - 1, offset)
+                                    val fadeIn = trackFadeInMs.removeAt(index)
+                                    trackFadeInMs.add(index - 1, fadeIn)
+                                    val fadeOut = trackFadeOutMs.removeAt(index)
+                                    trackFadeOutMs.add(index - 1, fadeOut)
                                     remapSoloTrack(index, index - 1)
                                     when (selected) {
                                         index -> selected = index - 1
@@ -660,6 +672,10 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     trackMuted.add(index + 1, muted)
                                     val offset = trackOffsetsMs.removeAt(index)
                                     trackOffsetsMs.add(index + 1, offset)
+                                    val fadeIn = trackFadeInMs.removeAt(index)
+                                    trackFadeInMs.add(index + 1, fadeIn)
+                                    val fadeOut = trackFadeOutMs.removeAt(index)
+                                    trackFadeOutMs.add(index + 1, fadeOut)
                                     remapSoloTrack(index, index + 1)
                                     when (selected) {
                                         index -> selected = index + 1
@@ -677,6 +693,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 trackGains.removeAt(index)
                                 trackMuted.removeAt(index)
                                 trackOffsetsMs.removeAt(index)
+                                trackFadeInMs.removeAt(index)
+                                trackFadeOutMs.removeAt(index)
                                 soloTrackIndex = when {
                                     soloTrackIndex == index -> -1
                                     soloTrackIndex > index -> soloTrackIndex - 1
