@@ -893,7 +893,10 @@ private fun exportAudioMix(
     val mixer = OfflineMix.of(context, scene, Resampler.HIGH, rate)
         ?: throw IllegalStateException("Нет дорожек, доступных для сведения")
     val descriptor = context.contentResolver.openFileDescriptor(target, "w")
-        ?: throw IllegalStateException("Не удалось создать WAV-файл")
+    if (descriptor == null) {
+        (mixer as? java.io.Closeable)?.close()
+        throw IllegalStateException("Не удалось создать WAV-файл")
+    }
     try {
         descriptor.use { pfd ->
             val output = java.io.FileOutputStream(pfd.fileDescriptor)
