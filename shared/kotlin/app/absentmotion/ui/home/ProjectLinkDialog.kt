@@ -202,7 +202,7 @@ internal fun ProjectLinkDialog(onDismiss: () -> Unit, initialValue: String = "",
             Column(Modifier.verticalScroll(bodyScroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value, edit, Modifier.fillMaxWidth(), shape = shape,
-                    label = { Text(stringResource(R.string.project_link_url), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = { Text("Ссылка на проект или прямая ссылка", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     textStyle = TextStyle(fontSize = 15.sp, textDirection = TextDirection.Ltr).withUiFont(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     singleLine = true, enabled = !busy,
