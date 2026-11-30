@@ -67,6 +67,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
     var saturation by remember { mutableStateOf(1f) }
     var temperature by remember { mutableStateOf(0f) }
     var tint by remember { mutableStateOf(0f) }
+    var jpegQuality by remember { mutableStateOf(95f) }
     var status by remember { mutableStateOf<String?>(null) }
     var pendingJpeg by remember { mutableStateOf<ByteArray?>(null) }
     var pendingPng by remember { mutableStateOf<ByteArray?>(null) }
@@ -236,6 +237,10 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     Button(onClick = { exposure = 0f; contrast = 1f; saturation = 1f; temperature = 0f; tint = 0f }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить") }
                 }
             }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                Text("Качество JPEG: ${jpegQuality.toInt()}%", color = Am.HomeInk, fontSize = 13.sp)
+                Slider(value = jpegQuality, onValueChange = { jpegQuality = it }, valueRange = 50f..100f, steps = 49)
+            }
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 Button(onClick = {
                     val bitmap = info?.bitmap ?: return@Button
@@ -244,7 +249,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     scope.launch {
                         status = "Подготовка JPEG…"
                         runCatching {
-                            withContext(Dispatchers.Default) { encodeRawJpeg(snapshot, adjustments) }
+                            withContext(Dispatchers.Default) { encodeRawJpeg(snapshot, adjustments, jpegQuality.toInt()) }
                         }.onSuccess {
                             pendingJpeg = it
                             status = "Выберите место сохранения JPEG."
@@ -285,7 +290,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                             runCatching {
                                 val shared = withContext(Dispatchers.IO) {
                                     createNexCutShareUri(context, "RAW.jpg") { file ->
-                                        file.writeBytes(encodeRawJpeg(snapshot, adjustments))
+                                        file.writeBytes(encodeRawJpeg(snapshot, adjustments, jpegQuality.toInt()))
                                     }
                                 }
                                 handoffToNexCut(context, shared, "image/jpeg")
@@ -307,7 +312,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                             runCatching {
                                 val shared = withContext(Dispatchers.IO) {
                                     createNexCutShareUri(context, "RAW.jpg") { file ->
-                                        file.writeBytes(encodeRawJpeg(snapshot, adjustments))
+                                        file.writeBytes(encodeRawJpeg(snapshot, adjustments, jpegQuality.toInt()))
                                     }
                                 }
                                 handoffToNexCutGraphics(context, shared, "image/jpeg")
@@ -326,13 +331,13 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
 }
 
 
-private fun encodeRawJpeg(source: Bitmap, matrixValues: FloatArray): ByteArray {
+private fun encodeRawJpeg(source: Bitmap, matrixValues: FloatArray, quality: Int): ByteArray {
     val output = ByteArrayOutputStream()
     val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(matrixValues)) }
     val rendered = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
     try {
         android.graphics.Canvas(rendered).drawBitmap(source, 0f, 0f, paint)
-        check(rendered.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+        check(rendered.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(1, 100), output)) { "Не удалось подготовить JPEG" }
         return output.toByteArray()
     } finally {
         rendered.recycle()
