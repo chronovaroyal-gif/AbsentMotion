@@ -222,6 +222,7 @@ internal fun DeskHome(
             onGraphics = { appsOpen = false; onOpenMotionGraphics() },
             onPhotoConvert = { appsOpen = false; photoTool = 1 },
             onPhotoEnhance = { appsOpen = false; photoTool = 2 },
+            onPhotoEdit = { appsOpen = false; photoTool = 3 },
             onAudioExtract = { appsOpen = false; audioTool = true },
             onAudioStudio = { appsOpen = false; audioStudio = true },
             onPdf = { appsOpen = false; pdfTool = true },
@@ -229,6 +230,7 @@ internal fun DeskHome(
         )
         if (photoTool == 1) ConvertImageScreen { photoTool = 0 }
         if (photoTool == 2) EnhanceImageScreen { photoTool = 0 }
+        if (photoTool == 3) PhotoWorkspaceScreen { photoTool = 0 }
         if (audioTool) ExtractAudioScreen(onClose = { audioTool = false })
         if (audioStudio) AudioWorkspaceScreen(onClose = { audioStudio = false })
         if (pdfTool) PdfWorkspaceScreen(onClose = { pdfTool = false })
