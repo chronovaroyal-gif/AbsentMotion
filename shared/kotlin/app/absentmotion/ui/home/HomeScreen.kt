@@ -398,7 +398,7 @@ private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, 
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("2D", color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Rig", color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
