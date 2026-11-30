@@ -7,6 +7,7 @@ import android.media.MediaCodec
 import android.media.MediaRecorder
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import java.io.File
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -204,7 +205,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             recorder = null
                             recording = false
                             if (file != null && file.exists() && file.length() > 0L) {
-                                tracks.add(Uri.fromFile(file))
+                                tracks.add(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
                                 selected = tracks.lastIndex
                                 recordStatus = "Запись добавлена в список аудио"
                             } else {
@@ -293,6 +294,11 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Text("Конец: ${time(trimEnd)}", color = Am.HomeInk, fontSize = 12.sp)
                 Slider(value = trimEnd.toFloat().coerceIn(trimStart.toFloat(), duration.coerceAtLeast(1).toFloat()), onValueChange = { trimEnd = it.toInt().coerceAtLeast(trimStart + 250).coerceAtMost(duration) }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = prepared && duration > 0)
                 Button(onClick = { exportPicker.launch("NexCut-Audio-trim.m4a") }, enabled = prepared && trimEnd - trimStart >= 250, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Экспортировать фрагмент") }
+                Button(
+                    onClick = { tracks.getOrNull(selected)?.let { handoffToNexCut(context, it, "audio/*") } },
+                    enabled = prepared,
+                    colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                ) { Text("Передать аудио в NexCut Video") }
                 exportStatus?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 failure?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 Spacer(Modifier.height(8.dp))
