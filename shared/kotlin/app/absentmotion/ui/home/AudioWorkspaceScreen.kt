@@ -83,6 +83,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var mixGeneration by remember { mutableIntStateOf(0) }
     var mixStatus by remember { mutableStateOf<String?>(null) }
     var mixExportStatus by remember { mutableStateOf<String?>(null) }
+    var mixExporting by remember { mutableStateOf(false) }
     var mixMasterVolume by remember { mutableFloatStateOf(1f) }
     var soloTrackIndex by remember { mutableIntStateOf(-1) }
     fun remapSoloTrack(from: Int, to: Int) {
@@ -172,13 +173,18 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             val solo = soloTrackIndex
             val master = mixMasterVolume
             scope.launch {
+                mixExporting = true
                 mixExportStatus = "Сведение и экспорт WAV…"
-                mixExportStatus = runCatching {
-                    withContext(Dispatchers.IO) {
-                        exportAudioMix(context, sources, gains, muted, offsets, solo, master, target)
-                    }
-                    "Готовый WAV-микс сохранён"
-                }.getOrElse { "Ошибка экспорта микса: ${it.message ?: "не удалось обработать дорожки"}" }
+                mixExportStatus = try {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            exportAudioMix(context, sources, gains, muted, offsets, solo, master, target)
+                        }
+                        "Готовый WAV-микс сохранён"
+                    }.getOrElse { "Ошибка экспорта микса: ${it.message ?: "не удалось обработать дорожки"}" }
+                } finally {
+                    mixExporting = false
+                }
             }
         }
     }
@@ -422,10 +428,10 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Text("Одновременное прослушивание всех добавленных файлов. Громкость каждой дорожки настраивается отдельно.", color = Am.HomeMid, fontSize = 12.sp)
                 Button(
                     onClick = { mixExportPicker.launch("NexCut-Audio-Mix.wav") },
-                    enabled = tracks.isNotEmpty() && !mixPreparing,
+                    enabled = tracks.isNotEmpty() && !mixPreparing && !mixExporting,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
-                ) { Text("Экспортировать общий микс · WAV") }
+                ) { Text(if (mixExporting) "Экспорт микса…" else "Экспортировать общий микс · WAV") }
                 mixExportStatus?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
