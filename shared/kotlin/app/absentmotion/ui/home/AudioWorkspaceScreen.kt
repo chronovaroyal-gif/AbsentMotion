@@ -769,12 +769,14 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                             }
                                         }
                                         layer.setOnErrorListener { _, what, extra ->
-                                            if (generation == mixGeneration) mixGeneration += 1
-                                            mixPlayers.forEach { runCatching { it.release() } }
-                                            mixPlayers.clear()
-                                            mixPreparing = false
-                                            mixPlaying = false
-                                            mixStatus = "Ошибка сведения дорожек ($what/$extra)"
+                                            if (generation == mixGeneration) {
+                                                mixGeneration += 1
+                                                mixPlayers.forEach { runCatching { it.release() } }
+                                                mixPlayers.clear()
+                                                mixPreparing = false
+                                                mixPlaying = false
+                                                mixStatus = "Ошибка сведения дорожек ($what/$extra)"
+                                            }
                                             true
                                         }
                                         layer.setDataSource(context, uri)
