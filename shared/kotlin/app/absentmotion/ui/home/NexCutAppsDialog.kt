@@ -31,6 +31,7 @@ internal fun NexCutAppsDialog(
     onPhotoConvert: () -> Unit,
     onPhotoEnhance: () -> Unit,
     onAudioExtract: () -> Unit,
+    onAudioStudio: () -> Unit,
     onPdf: () -> Unit,
     onRaw: () -> Unit,
 ) {
@@ -44,7 +45,8 @@ internal fun NexCutAppsDialog(
                 AppChoice("NexCut Graphics", "Motion Graphics", "layers", onGraphics)
                 AppChoice("NexCut Photo", "Конвертация изображений", "image", onPhotoConvert)
                 AppChoice("NexCut Photo", "Улучшение изображений", "sparkles", onPhotoEnhance)
-                AppChoice("NexCut Audio", "Извлечение звука из видео · M4A / MP3", "audio", onAudioExtract)
+                AppChoice("NexCut Audio", "Аудиоплеер и список дорожек", "audio", onAudioStudio)
+                AppChoice("Инструмент Audio", "Извлечение звука из видео · M4A / MP3", "audio", onAudioExtract)
                 AppChoice("NexCut PDF", "Открытие и просмотр PDF-документов", "document", onPdf)
                 AppChoice("NexCut RAW", "RAW-превью, EXIF и экспорт JPEG", "camera", onRaw)
                 Text("Полная RAW-разработка с демозаикой ещё разрабатывается.", color = Am.HomeMid, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 5.dp))
