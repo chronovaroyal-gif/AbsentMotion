@@ -179,9 +179,16 @@ class EditorState(private val context: Context, val media: MediaFiles) {
     fun setLayerOutPoint(id: String, requestedMs: Long) {
         val layer = project.layerById(id) ?: return
         if (layer.locked) return
-        val duration = project.comp.durationMs.coerceAtLeast(100L)
+        val duration = project.comp.durationMs.coerceIn(100L, 3_600_000L)
         val minEnd = (layer.inPointMs + 100L).coerceAtMost(duration)
-        val value = requestedMs.coerceIn(minEnd, duration)
+        var maxEnd = duration
+        if (layer.type == LayerType.VIDEO && layer.mediaDurationMs > 0L) {
+            val availableSource = (layer.mediaDurationMs - layer.mediaStartMs).coerceAtLeast(0L)
+            if (availableSource >= 100L) {
+                maxEnd = minOf(duration, layer.inPointMs + availableSource)
+            }
+        }
+        val value = requestedMs.coerceIn(minEnd, maxOf(minEnd, maxEnd))
         if (value == layer.outPointMs) return
         pushUndo()
         layer.outPointMs = value
