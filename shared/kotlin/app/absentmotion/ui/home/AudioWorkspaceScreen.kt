@@ -245,7 +245,11 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     recordPermission.launch(android.Manifest.permission.RECORD_AUDIO)
                 }
             }, colors = ButtonDefaults.buttonColors(containerColor = if (recording) Am.Card else Am.Navy, contentColor = if (recording) Am.HomeInk else Am.OnNavy)) { Text(if (recording) "Стоп" else "Запись") }
-            if (recording) {
+            Button(onClick = { picker.launch(arrayOf("audio/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Добавить") }
+        }
+        recordStatus?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), color = Am.HomeMid, fontSize = 12.sp) }
+        if (recording) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
                 Button(
                     onClick = {
                         runCatching {
@@ -255,11 +259,9 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                         }.onFailure { recordStatus = "Не удалось изменить состояние записи" }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
-                ) { Text(if (recordPaused) "Продолжить" else "Пауза") }
+                ) { Text(if (recordPaused) "Продолжить запись" else "Пауза записи") }
             }
-            Button(onClick = { picker.launch(arrayOf("audio/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Добавить") }
         }
-        recordStatus?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), color = Am.HomeMid, fontSize = 12.sp) }
         if (tracks.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
