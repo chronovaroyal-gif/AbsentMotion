@@ -19,9 +19,9 @@ internal fun handoffToNexCut(context: Context, uri: Uri, mimeType: String) {
 }
 
 internal fun createNexCutShareUri(context: Context, fileName: String, write: (File) -> Unit): Uri {
-    val directory = context.getExternalFilesDir(null) ?: context.filesDir
+    val directory = context.getExternalFilesDir(null) ?: throw IllegalStateException("Нет доступной папки для передачи файла")
     val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-    val output = File(directory, "share-$safeName")
+    val output = File(directory, "share-${System.currentTimeMillis()}-$safeName")
     write(output)
     require(output.isFile && output.length() > 0L) { "Не удалось подготовить файл для передачи" }
     return FileProvider.getUriForFile(context, "${context.packageName}.files", output)
