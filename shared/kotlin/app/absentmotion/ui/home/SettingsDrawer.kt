@@ -118,7 +118,7 @@ internal val CardGap = 10.dp
 private const val DESK = app.absentmotion.platform.PlatformFeatures.desktop
 
 @Composable
-fun SettingsDrawer(settings: AppSettings, drawer: androidx.compose.material3.DrawerState, onAdvanced: () -> Unit) {
+fun SettingsDrawer(settings: AppSettings, drawer: androidx.compose.material3.DrawerState, onAdvanced: () -> Unit, onApps: () -> Unit = {}) {
     var about by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
     var crashLogs by remember { mutableStateOf(false) }
@@ -134,6 +134,8 @@ fun SettingsDrawer(settings: AppSettings, drawer: androidx.compose.material3.Dra
                 color = Am.HomeInk, fontSize = 18.sp, fontWeight = FontWeight.Bold,
             )
             AppCard(settings) { whatsNew = true }
+            Spacer(Modifier.height(CardGap))
+            LinkRow("Приложения", "7 пространств") { onApps() }
             Spacer(Modifier.height(CardGap))
             LinkRow(stringResource(R.string.settings_advanced_open), onClick = onAdvanced)
             Spacer(Modifier.height(CardGap))
