@@ -71,6 +71,7 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
     var filterMode by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
     var pendingJpeg by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingPng by remember { mutableStateOf<ByteArray?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -118,6 +119,23 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
         onDispose { ownedSource?.recycle() }
     }
 
+    val savePngPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { target ->
+        val bytes = pendingPng
+        if (target != null && bytes != null) {
+            scope.launch {
+                message = runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(target, "w")?.use { it.write(bytes) }
+                            ?: throw IllegalStateException("Не удалось создать PNG")
+                    }
+                    "Фото сохранено в PNG без потери качества"
+                }.getOrElse { it.message ?: "Не удалось сохранить PNG" }
+                pendingPng = null
+            }
+        } else {
+            pendingPng = null
+        }
+    }
     val preview by produceState<Bitmap?>(null, source, brightness, contrast, saturation, rotation, cropMode, flipHorizontal, flipVertical, filterMode) {
         value = null
         val input = source ?: return@produceState
@@ -184,6 +202,25 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { brightness = 0f; contrast = 1f; saturation = 1f; rotation = 0; cropMode = 0; flipHorizontal = false; flipVertical = false; filterMode = 0 }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить") }
+                    Button(
+                        onClick = {
+                            val image = preview ?: return@Button
+                            scope.launch {
+                                message = "Подготовка PNG…"
+                                val bytes = withContext(Dispatchers.Default) {
+                                    ByteArrayOutputStream().use { output ->
+                                        check(image.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Не удалось обработать изображение" }
+                                        output.toByteArray()
+                                    }
+                                }
+                                pendingPng = bytes
+                                savePngPicker.launch("NexCut-Photo.png")
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = preview != null,
+                        colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                    ) { Text("Сохранить PNG") }
                     Button(
                         onClick = {
                             val image = preview ?: return@Button
