@@ -1,6 +1,8 @@
 package io.github.rustys90.motionforge
 
 import android.net.Uri
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -42,10 +44,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun importSharedMedia(source: Intent?) {
+        if (source?.action != Intent.ACTION_SEND) return
+        val uri = if (Build.VERSION.SDK_INT >= 33) {
+            source.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            source.getParcelableExtra<android.os.Parcelable>(Intent.EXTRA_STREAM) as? Uri
+        } ?: return
+        val isVideo = source.type?.startsWith("video/") == true
+        runCatching { editor.addMedia(uri, isVideo = isVideo) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        importSharedMedia(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val media = MediaFiles(this)
         editor = EditorState(this, media)
+        importSharedMedia(intent)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 val snackbar = remember { SnackbarHostState() }
