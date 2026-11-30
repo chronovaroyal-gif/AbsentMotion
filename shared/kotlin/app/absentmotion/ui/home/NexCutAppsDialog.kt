@@ -115,7 +115,7 @@ private fun AppChoice(title: String, subtitle: String, iconName: String, onClick
         "audio" -> HomeIcons.Audio
         "document" -> HomeIcons.Notes
         "camera" -> HomeIcons.Aspect
-        "sparkles" -> HomeIcons.Enhance
+        "sparkles" -> HomeIcons.Pencil
         "extract" -> HomeIcons.Export
         else -> HomeIcons.Pencil
     }
