@@ -1049,10 +1049,10 @@ private fun DeskMenuRow(color: Color, menu: @androidx.compose.runtime.Composable
 private fun NexCutStartupOverlay() {
     val transition = rememberInfiniteTransition(label = "nexcut-startup")
     val pulse by transition.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.06f,
+        initialValue = 0.96f,
+        targetValue = 1.035f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1050, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            animation = tween(durationMillis = 1250, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "logo-pulse",
@@ -1060,52 +1060,66 @@ private fun NexCutStartupOverlay() {
     val orbit by transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(animation = tween(2600, easing = androidx.compose.animation.core.LinearEasing)),
+        animationSpec = infiniteRepeatable(animation = tween(3200, easing = androidx.compose.animation.core.LinearEasing)),
         label = "logo-orbit",
     )
     Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color(0xFF101018)),
+        Modifier.fillMaxSize().background(Color(0xFF171322)),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val glow = size.minDimension * 0.44f
-            drawCircle(Color(0xFF7657D8).copy(alpha = 0.10f), radius = glow, center = Offset(size.width / 2f, size.height / 2f))
+            val glow = size.minDimension * 0.42f
+            drawCircle(Color(0xFF9B78F2).copy(alpha = 0.12f), radius = glow, center = Offset(size.width / 2f, size.height / 2f))
+            drawCircle(Color(0xFFB99AFF).copy(alpha = 0.045f), radius = glow * 1.55f, center = Offset(size.width / 2f, size.height / 2f))
         }
         androidx.compose.foundation.layout.Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Canvas(
-                Modifier
-                    .width(92.dp)
-                    .height(92.dp)
-                    .graphicsLayer {
-                        scaleX = pulse
-                        scaleY = pulse
-                        rotationZ = orbit * 0.035f
-                    }
+                Modifier.width(92.dp).height(92.dp).graphicsLayer {
+                    scaleX = pulse
+                    scaleY = pulse
+                    rotationZ = orbit * 0.012f
+                }
             ) {
                 val inset = size.minDimension * 0.08f
                 drawRoundRect(
-                    color = Color(0xFF9A79F5),
+                    color = Color(0xFF241B38),
                     topLeft = Offset(inset, inset),
                     size = Size(size.width - inset * 2f, size.height - inset * 2f),
                     cornerRadius = CornerRadius(size.minDimension * 0.22f),
                 )
-                val play = Path().apply {
-                    moveTo(size.width * 0.43f, size.height * 0.29f)
-                    lineTo(size.width * 0.70f, size.height * 0.50f)
-                    lineTo(size.width * 0.43f, size.height * 0.71f)
+                val mark = Path().apply {
+                    moveTo(size.width * 0.27f, size.height * 0.27f)
+                    lineTo(size.width * 0.27f, size.height * 0.73f)
+                    lineTo(size.width * 0.38f, size.height * 0.73f)
+                    lineTo(size.width * 0.38f, size.height * 0.48f)
+                    lineTo(size.width * 0.63f, size.height * 0.73f)
+                    lineTo(size.width * 0.73f, size.height * 0.73f)
+                    lineTo(size.width * 0.73f, size.height * 0.27f)
+                    lineTo(size.width * 0.62f, size.height * 0.27f)
+                    lineTo(size.width * 0.62f, size.height * 0.52f)
+                    lineTo(size.width * 0.37f, size.height * 0.27f)
                     close()
                 }
-                drawPath(play, Color.White)
+                drawPath(mark, Color(0xFFFFF8FF))
+                drawPath(
+                    Path().apply {
+                        moveTo(size.width * 0.62f, size.height * 0.52f)
+                        lineTo(size.width * 0.73f, size.height * 0.66f)
+                        lineTo(size.width * 0.73f, size.height * 0.73f)
+                        lineTo(size.width * 0.63f, size.height * 0.73f)
+                        lineTo(size.width * 0.55f, size.height * 0.64f)
+                        close()
+                    },
+                    Color(0xFFB99AFF),
+                )
             }
             Spacer(Modifier.height(22.dp))
             Text(
                 text = "NexCut",
-                color = Color.White,
+                color = Color(0xFFFFF8FF),
                 fontSize = 31.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.8).sp,
@@ -1113,7 +1127,7 @@ private fun NexCutStartupOverlay() {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "ТВОРЧЕСТВО БЕЗ ГРАНИЦ",
-                color = Color(0xFFAAA2C4),
+                color = Color(0xFFB7A9CE),
                 fontSize = 10.sp,
                 letterSpacing = 2.2.sp,
                 textAlign = TextAlign.Center,
@@ -1121,7 +1135,7 @@ private fun NexCutStartupOverlay() {
             Spacer(Modifier.height(30.dp))
             androidx.compose.material3.CircularProgressIndicator(
                 modifier = Modifier.width(22.dp).height(22.dp),
-                color = Color(0xFF9A79F5),
+                color = Color(0xFFB99AFF),
                 strokeWidth = 2.dp,
             )
         }
