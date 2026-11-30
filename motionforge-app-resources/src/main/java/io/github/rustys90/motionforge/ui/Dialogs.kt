@@ -290,7 +290,8 @@ fun ExportDialog(
     outputInfo: String?,
     busy: Boolean,
     onCancel: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onSendToVideo: (() -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -307,7 +308,12 @@ fun ExportDialog(
             }
         },
         confirmButton = {
-            if (!busy) TextButton(onClick = onDismiss) { Text("Готово") }
+            if (!busy) Row {
+                if (onSendToVideo != null) {
+                    TextButton(onClick = onSendToVideo) { Text("В NexCut Video") }
+                }
+                TextButton(onClick = onDismiss) { Text("Готово") }
+            }
         },
         dismissButton = {
             if (busy) TextButton(onClick = onCancel) { Text("Отмена") }
