@@ -58,7 +58,6 @@ import java.io.ByteArrayOutputStream
 internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var sourceUri by remember { mutableStateOf<Uri?>(null) }
     var sourceName by remember { mutableStateOf("Фото не выбрано") }
     var source by remember { mutableStateOf<Bitmap?>(null) }
     var brightness by remember { mutableFloatStateOf(0f) }
@@ -77,7 +76,6 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                 if (loaded != null) {
                     source?.recycle()
                     source = loaded
-                    sourceUri = uri
                     sourceName = uri.lastPathSegment?.substringAfterLast('/') ?: "Фото"
                     brightness = 0f
                     contrast = 1f
