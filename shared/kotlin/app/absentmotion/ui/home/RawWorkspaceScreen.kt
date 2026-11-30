@@ -62,6 +62,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     var source by remember { mutableStateOf<android.net.Uri?>(null) }
     var sourceName by remember { mutableStateOf<String?>(null) }
+    var showOriginalRaw by remember { mutableStateOf(false) }
     var exposure by remember { mutableStateOf(0f) }
     var contrast by remember { mutableStateOf(1f) }
     var saturation by remember { mutableStateOf(1f) }
@@ -75,6 +76,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             source = uri
+            showOriginalRaw = false
             sourceName = runCatching {
                 context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                     if (cursor.moveToFirst()) cursor.getString(0) else null
@@ -192,6 +194,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Назад") }
             Text("NexCut RAW", Modifier.weight(1f).padding(start = 12.dp), color = Am.HomeInk, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            if (source != null) Button(onClick = { showOriginalRaw = !showOriginalRaw }, colors = ButtonDefaults.buttonColors(containerColor = if (showOriginalRaw) Am.Navy else Am.Card, contentColor = if (showOriginalRaw) Am.OnNavy else Am.HomeInk)) { Text(if (showOriginalRaw) "Обработка" else "Оригинал", fontSize = 11.sp) }
             Button(onClick = { picker.launch(arrayOf("image/x-adobe-dng", "image/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Открыть RAW") }
         }
         if (source == null) {
@@ -208,7 +211,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card), contentAlignment = Alignment.Center) {
                 when {
                     info == null -> Text("Чтение RAW…", color = Am.HomeMid)
-                    info?.bitmap != null -> Image(info!!.bitmap!!.asImageBitmap(), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit, colorFilter = ColorFilter.colorMatrix(matrix))
+                    info?.bitmap != null -> Image(info!!.bitmap!!.asImageBitmap(), null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit, colorFilter = if (showOriginalRaw) null else ColorFilter.colorMatrix(matrix))
                     else -> Text(info?.warning ?: "Нет превью", color = Am.HomeInk, modifier = Modifier.padding(20.dp))
                 }
             }
@@ -234,7 +237,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                 Text("Оттенок: ${tint.toInt()}", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = tint, onValueChange = { tint = it }, valueRange = -100f..100f)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { exposure = 0f; contrast = 1f; saturation = 1f; temperature = 0f; tint = 0f }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить") }
+                    Button(onClick = { showOriginalRaw = false; exposure = 0f; contrast = 1f; saturation = 1f; temperature = 0f; tint = 0f }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Сбросить") }
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
