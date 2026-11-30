@@ -49,6 +49,30 @@ object JsonIO {
         for (i in 0 until arr.length()) {
             arr.optJSONObject(i)?.let { project.layers.add(layerFromJson(it)) }
         }
+        // Older or hand-edited files may contain timeline values outside the
+        // composition. Normalize them before the editor performs range math.
+        project.layers.forEach { layer ->
+            layer.inPointMs = layer.inPointMs.coerceIn(0L, comp.durationMs - 100L)
+            layer.outPointMs = layer.outPointMs.coerceIn(layer.inPointMs + 100L, comp.durationMs)
+            layer.mediaStartMs = layer.mediaStartMs.coerceAtLeast(0L)
+            layer.mediaDurationMs = layer.mediaDurationMs.coerceAtLeast(0L)
+            if (layer.type == LayerType.VIDEO && layer.mediaDurationMs > 0L) {
+                layer.mediaStartMs = layer.mediaStartMs.coerceAtMost(layer.mediaDurationMs - 1L)
+                val available = layer.mediaDurationMs - layer.mediaStartMs
+                if (available >= 100L) {
+                    layer.outPointMs = minOf(layer.outPointMs, layer.inPointMs + available)
+                }
+            }
+            layer.tracks.values.forEach { track ->
+                val normalized = track
+                    .map { it.copy(timeMs = it.timeMs.coerceIn(0L, comp.durationMs)) }
+                    .distinctBy { it.timeMs }
+                    .sortedBy { it.timeMs }
+                track.clear()
+                track.addAll(normalized)
+            }
+            layer.tracks.entries.removeAll { it.value.isEmpty() }
+        }
         return project
     }
 
