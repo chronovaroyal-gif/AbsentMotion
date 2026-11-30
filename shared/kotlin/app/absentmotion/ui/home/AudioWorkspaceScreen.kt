@@ -1060,7 +1060,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 }
                                 if (index == selected && duration > 0) {
                                     val x = size.width * position.toFloat().coerceIn(0f, duration.toFloat()) / duration
-                                    drawLine(Color.White.copy(alpha = 0.95f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+                                    drawLine(Am.HomeInk.copy(alpha = 0.95f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
                                 }
                             }
                         }
