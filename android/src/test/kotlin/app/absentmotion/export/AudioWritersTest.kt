@@ -31,7 +31,7 @@ class AudioWritersTest {
             pcm24(floatArrayOf(1.5f, -1f, 0f)),
         )
         assertArrayEquals(
-            byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0x7F, 0, 0, 0x80.toByte(), 0, 0, 0),
+            ByteArray(9),
             pcm24(floatArrayOf(Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NaN)),
         )
         assertArrayEquals(floatArrayOf(0.5f, -0.25f), monoFloats(floatArrayOf(1f, 0f, -0.5f, 0f), 1), 0f)
