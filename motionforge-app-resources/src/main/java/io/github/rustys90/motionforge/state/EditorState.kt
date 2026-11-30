@@ -1,0 +1,348 @@
+package io.github.rustys90.motionforge.state
+
+import android.content.Context
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.rustys90.motionforge.media.MediaFiles
+import io.github.rustys90.motionforge.model.AnimProperty
+import io.github.rustys90.motionforge.model.Composition
+import io.github.rustys90.motionforge.model.Easing
+import io.github.rustys90.motionforge.model.Keyframe
+import io.github.rustys90.motionforge.model.Layer
+import io.github.rustys90.motionforge.model.LayerType
+import io.github.rustys90.motionforge.model.Project
+import io.github.rustys90.motionforge.model.ShapeKind
+import java.io.File
+
+/**
+ * All mutable editor state. Mutations call [touch] so every composable
+ * re-reads the model, and snapshots are JSON strings on an undo stack.
+ */
+class EditorState(private val context: Context, val media: MediaFiles) {
+
+    var project by mutableStateOf(Project())
+        private set
+    var selectedLayerId by mutableStateOf<String?>(null)
+        private set
+    var currentTimeMs by mutableLongStateOf(0L)
+        private set
+    var playing by mutableStateOf(false)
+        private set
+    var selectedProperty by mutableStateOf<AnimProperty?>(null)
+        private set
+    /** Revision counter — bumped on any mutation so canvas/preview recompose. */
+    var revision by mutableLongStateOf(0L)
+        private set
+
+    private val undoStack = ArrayDeque<String>()
+    private val redoStack = ArrayDeque<String>()
+
+    var statusMessage by mutableStateOf<String?>(null)
+    var toastRevision by mutableLongStateOf(0L)
+
+    val selectedLayer: Layer?
+        get() = project.layerById(selectedLayerId)
+
+    val projectDir: File
+        get() = File(context.filesDir, "projects").apply { mkdirs() }
+
+    private fun touch() {
+        revision++
+    }
+
+    /** Public recompose trigger for panels that mutate the model directly. */
+    fun reflow(@Suppress("UNUSED_PARAMETER") layerId: String? = null) {
+        touch()
+    }
+
+    private fun toast(msg: String) {
+        statusMessage = msg
+        toastRevision++
+    }
+
+    fun message(): String? = statusMessage
+
+    // ---------- history ----------
+
+    private fun snapshot() = io.github.rustys90.motionforge.model.JsonIO.projectToString(project)
+
+    fun pushUndo() {
+        undoStack.addLast(snapshot())
+        if (undoStack.size > 50) undoStack.removeFirst()
+        redoStack.clear()
+    }
+
+    fun undo(): Boolean {
+        if (undoStack.isEmpty()) return false
+        redoStack.addLast(snapshot())
+        val s = undoStack.removeLast()
+        val p = io.github.rustys90.motionforge.model.JsonIO.projectFromString(s) ?: return false
+        project = p
+        selectedLayerId = project.layerById(selectedLayerId)?.id
+        touch()
+        return true
+    }
+
+    fun redo(): Boolean {
+        if (redoStack.isEmpty()) return false
+        undoStack.addLast(snapshot())
+        val s = redoStack.removeLast()
+        val p = io.github.rustys90.motionforge.model.JsonIO.projectFromString(s) ?: return false
+        project = p
+        selectedLayerId = project.layerById(selectedLayerId)?.id
+        touch()
+        return true
+    }
+
+    // ---------- playback ----------
+
+    fun setTime(ms: Long) {
+        currentTimeMs = ms.coerceIn(0L, project.comp.durationMs)
+        touch()
+    }
+
+    fun togglePlaying() {
+        playing = !playing
+        touch()
+    }
+
+    fun stop() {
+        playing = false
+        touch()
+    }
+
+    // ---------- project ----------
+
+    fun newProject(comp: Composition) {
+        pushUndo()
+        project = Project(comp)
+        selectedLayerId = null
+        currentTimeMs = 0L
+        playing = false
+        touch()
+    }
+
+    fun updateComp(mutator: (Composition) -> Unit) {
+        pushUndo()
+        mutator(project.comp)
+        currentTimeMs = currentTimeMs.coerceIn(0L, project.comp.durationMs)
+        touch()
+    }
+
+    // ---------- layers ----------
+
+    private fun defaultLayer(name: String, type: LayerType): Layer =
+        Layer(
+            name = name,
+            type = type,
+            x = project.comp.width / 2f,
+            y = project.comp.height / 2f,
+            inPointMs = 0L,
+            outPointMs = project.comp.durationMs
+        )
+
+    fun addSolid() {
+        pushUndo()
+        val layer = defaultLayer("Заливка ${project.layers.size + 1}", LayerType.SOLID)
+        project.layers.add(0, layer)
+        selectedLayerId = layer.id
+        touch()
+    }
+
+    fun addText() {
+        pushUndo()
+        val layer = defaultLayer("Текст ${project.layers.size + 1}", LayerType.TEXT)
+        project.layers.add(0, layer)
+        selectedLayerId = layer.id
+        touch()
+    }
+
+    fun addShape(kind: ShapeKind) {
+        pushUndo()
+        val layer = defaultLayer(
+            "${kind.label} ${project.layers.size + 1}", LayerType.SHAPE
+        ).apply { shapeKind = kind }
+        project.layers.add(0, layer)
+        selectedLayerId = layer.id
+        touch()
+    }
+
+    fun addMedia(uri: Uri, isVideo: Boolean): Boolean {
+        val info = media.importUri(uri) ?: return false
+        pushUndo()
+        val layer = defaultLayer(
+            (if (isVideo) "Видео" else "Изображение") + " ${project.layers.size + 1}",
+            if (isVideo) LayerType.VIDEO else LayerType.IMAGE
+        ).apply {
+            mediaPath = info.path
+            mediaWidth = info.width
+            mediaHeight = info.height
+            mediaDurationMs = info.durationMs
+            if (isVideo) outPointMs = minOf(project.comp.durationMs, info.durationMs.takeIf { it > 0 } ?: project.comp.durationMs)
+        }
+        project.layers.add(0, layer)
+        selectedLayerId = layer.id
+        touch()
+        return true
+    }
+
+    fun selectLayer(id: String?) {
+        selectedLayerId = id
+        touch()
+    }
+
+    fun deleteLayer(id: String) {
+        val layer = project.layerById(id) ?: return
+        pushUndo()
+        project.layers.remove(layer)
+        if (selectedLayerId == id) selectedLayerId = null
+        touch()
+    }
+
+    fun duplicateLayer(id: String) {
+        val layer = project.layerById(id) ?: return
+        pushUndo()
+        val copy = layer.deepCopy()
+            .copy(id = java.util.UUID.randomUUID().toString())
+        copy.name = "${layer.name} копия"
+        project.layers.add(project.layers.indexOf(layer) + 1, copy)
+        selectedLayerId = copy.id
+        touch()
+    }
+
+    fun moveLayerUp(id: String) { // toward the top of the stack (index 0)
+        val i = project.layers.indexOfFirst { it.id == id }
+        if (i > 0) {
+            pushUndo()
+            val layer = project.layers.removeAt(i)
+            project.layers.add(i - 1, layer)
+            touch()
+        }
+    }
+
+    fun moveLayerDown(id: String) {
+        val i = project.layers.indexOfFirst { it.id == id }
+        if (i >= 0 && i < project.layers.size - 1) {
+            pushUndo()
+            val layer = project.layers.removeAt(i)
+            project.layers.add(i + 1, layer)
+            touch()
+        }
+    }
+
+    // ---------- per-layer edits ----------
+
+    fun editSelected(mutator: (Layer) -> Unit, recordUndo: Boolean = true) {
+        val layer = selectedLayer ?: return
+        if (layer.locked) {
+            toast("Слой заблокирован")
+            return
+        }
+        if (recordUndo) pushUndo()
+        mutator(layer)
+        touch()
+    }
+
+    fun setPropertyValue(prop: AnimProperty, value: Float, recordUndo: Boolean = true) {
+        val layer = selectedLayer ?: return
+        if (layer.locked) {
+            toast("Слой заблокирован")
+            return
+        }
+        if (recordUndo) pushUndo()
+        layer.setBaseValue(prop, value)
+        // Keep the keyframe at the playhead in sync if one exists there.
+        layer.keyframeAt(prop, currentTimeMs)?.value = value
+        touch()
+    }
+
+    /** Add (or update) a keyframe for [prop] at the playhead with the layer's current value. */
+    fun keyframeSelected(prop: AnimProperty) {
+        val layer = selectedLayer ?: return
+        if (layer.locked) {
+            toast("Слой заблокирован")
+            return
+        }
+        pushUndo()
+        layer.upsertKeyframe(prop, currentTimeMs, layer.valueAt(prop, currentTimeMs), Easing.EASE)
+        touch()
+        toast("Ключевой кадр добавлен — ${prop.label} @ ${formatTime(currentTimeMs)}")
+    }
+
+    fun deleteKeyframeAtPlayhead(prop: AnimProperty) {
+        val layer = selectedLayer ?: return
+        if (layer.keyframeAt(prop, currentTimeMs) == null) {
+            toast("На текущем кадре нет ключевого кадра")
+            return
+        }
+        pushUndo()
+        layer.removeKeyframe(prop, currentTimeMs)
+        touch()
+    }
+
+    fun moveKeyframe(prop: AnimProperty, fromMs: Long, toMs: Long) {
+        val layer = selectedLayer ?: return
+        if (layer.locked) return
+        val kf = layer.keyframeAt(prop, fromMs) ?: return
+        pushUndo()
+        layer.removeKeyframe(prop, fromMs)
+        layer.upsertKeyframe(prop, toMs.coerceIn(0L, project.comp.durationMs), kf.value, kf.easing)
+        touch()
+    }
+
+    fun setKeyframeEasing(prop: AnimProperty, timeMs: Long, easing: Easing) {
+        val layer = selectedLayer ?: return
+        pushUndo()
+        layer.keyframeAt(prop, timeMs)?.easing = easing
+        touch()
+    }
+
+    // ---------- project persistence ----------
+
+    fun save(name: String): Boolean {
+        return try {
+            val safe = name.trim().ifEmpty { return false }.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            File(projectDir, "$safe.json").writeText(
+                io.github.rustys90.motionforge.model.JsonIO.projectToString(project)
+            )
+            toast("Сохранено: $safe")
+            true
+        } catch (e: Exception) {
+            toast("Не удалось сохранить: ${e.message}")
+            false
+        }
+    }
+
+    fun listProjects(): List<String> =
+        projectDir.listFiles { f -> f.extension == "json" }
+            ?.map { it.nameWithoutExtension }
+            ?.sorted() ?: emptyList()
+
+    fun open(name: String): Boolean {
+        val file = File(projectDir, "$name.json")
+        val p = file.takeIf { it.exists() }
+            ?.let { io.github.rustys90.motionforge.model.JsonIO.projectFromString(it.readText()) }
+            ?: return false.also { toast("Не удалось открыть: $name") }
+        pushUndo()
+        project = p
+        selectedLayerId = null
+        currentTimeMs = 0L
+        playing = false
+        touch()
+        toast("Открыт проект: $name")
+        return true
+    }
+
+    companion object {
+        fun formatTime(ms: Long): String {
+            val totalSec = ms / 1000
+            val m = totalSec / 60
+            val s = totalSec % 60
+            val cs = (ms % 1000) / 10
+            return "%02d:%02d.%02d".format(m, s, cs)
+        }
+    }
+}
