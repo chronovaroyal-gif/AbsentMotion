@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
@@ -64,7 +65,8 @@ private enum class ExportFormat { MP4, GIF }
 fun EditorScreen(
     editor: EditorState,
     onPickImage: () -> Unit,
-    onPickVideo: () -> Unit
+    onPickVideo: () -> Unit,
+    onClose: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -140,6 +142,11 @@ fun EditorScreen(
         TopAppBar(
             title = { Text("NexCut", fontSize = 16.sp, color = Color.White) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF14121A)),
+            navigationIcon = {
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Назад в NexCut", tint = Color(0xFF9E93C9))
+                }
+            },
             actions = {
                 IconButton(onClick = { editor.undo() }) {
                     Icon(AppIcons.Undo, "Отменить", tint = Color(0xFF9E93C9))
