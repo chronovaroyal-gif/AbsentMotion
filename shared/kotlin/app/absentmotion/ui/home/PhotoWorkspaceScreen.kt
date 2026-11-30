@@ -161,18 +161,11 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                     Button(onClick = { rotation = (rotation + 90) % 360 }, modifier = Modifier.weight(1f)) { Text("Повернуть 90°") }
                     Button(onClick = { flipHorizontal = !flipHorizontal }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (flipHorizontal) Am.Navy else Am.Card, contentColor = if (flipHorizontal) Am.OnNavy else Am.HomeInk)) { Text("Отразить") }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { flipVertical = !flipVertical },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = if (flipVertical) Am.Navy else Am.Card, contentColor = if (flipVertical) Am.OnNavy else Am.HomeInk),
-                    ) { Text("Отразить по вертикали") }
-                    Button(
-                        onClick = { flipHorizontal = !flipHorizontal },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = if (flipHorizontal) Am.Navy else Am.Card, contentColor = if (flipHorizontal) Am.OnNavy else Am.HomeInk),
-                    ) { Text("По горизонтали") }
-                }
+                Button(
+                    onClick = { flipVertical = !flipVertical },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = if (flipVertical) Am.Navy else Am.Card, contentColor = if (flipVertical) Am.OnNavy else Am.HomeInk),
+                ) { Text("Отразить по вертикали") }
                 Text("ФОРМАТ КАДРИРОВАНИЯ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("Исходный", "1:1", "4:3", "16:9").forEachIndexed { index, label ->
