@@ -94,6 +94,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var mixStatus by remember { mutableStateOf<String?>(null) }
     var mixExportStatus by remember { mutableStateOf<String?>(null) }
     var mixExporting by remember { mutableStateOf(false) }
+    var mixExportProgress by remember { mutableFloatStateOf(0f) }
     var mixExportJob by remember { mutableStateOf<Job?>(null) }
     var mixMasterVolume by remember { mutableFloatStateOf(1f) }
     var mixSampleRate by remember { mutableIntStateOf(48_000) }
@@ -193,10 +194,13 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             val channels = mixChannels
             mixExportJob = scope.launch {
                 mixExporting = true
+                mixExportProgress = 0f
                 mixExportStatus = "Сведение и экспорт WAV…"
                 try {
                     withContext(Dispatchers.IO) {
-                        exportAudioMix(context, sources, gains, muted, offsets, fadesIn, fadesOut, solo, master, sampleRate, bitDepth, channels, target)
+                        exportAudioMix(context, sources, gains, muted, offsets, fadesIn, fadesOut, solo, master, sampleRate, bitDepth, channels, target) { progress ->
+                            scope.launch { mixExportProgress = progress }
+                        }
                     }
                     mixExportStatus = "Готовый WAV-микс сохранён"
                 } catch (cancelled: CancellationException) {
@@ -534,6 +538,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
                 ) { Text(if (mixExporting) "Отменить экспорт микса" else "Экспортировать общий микс · WAV") }
                 mixExportStatus?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
+                if (mixExporting) Text("Готово: ${(mixExportProgress * 100).toInt()}%", color = Am.HomeMid, fontSize = 11.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
@@ -1113,6 +1118,7 @@ private suspend fun exportAudioMix(
     bitDepth: Int,
     channels: Int,
     target: Uri,
+    onProgress: (Float) -> Unit,
 ) {
     require(sampleRate in setOf(44_100, 48_000)) { "Частота дискретизации не поддерживается" }
     require(bitDepth == 16 || bitDepth == 24) { "Разрядность WAV не поддерживается" }
@@ -1185,6 +1191,7 @@ private suspend fun exportAudioMix(
                 }
                 output.write(bytes)
                 frame = next
+                onProgress((frame.toFloat() / totalFrames).coerceIn(0f, 1f))
             }
             output.flush()
             val unreadable = (mixer as? OfflineMix)?.unreadable.orEmpty()
