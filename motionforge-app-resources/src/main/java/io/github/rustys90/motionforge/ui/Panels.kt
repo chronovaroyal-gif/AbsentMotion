@@ -304,6 +304,29 @@ private fun ContentSection(editor: EditorState, layer: Layer) {
                     editor.pushUndo(); layer.shapeHeight = v.coerceIn(8f, 8192f); editor.reflow(layer.id)
                 }, Modifier.weight(1f))
             }
+            if (layer.shapeKind == ShapeKind.PATH) {
+                var pathDraft by remember(layer.id, layer.pathData) { mutableStateOf(layer.pathData) }
+                Text("SVG PATH — команды M, L, H, V, C, Q, Z. Координаты внутри размеров фигуры.", fontSize = 10.sp, color = Color(0xFF9E93C9))
+                OutlinedTextField(
+                    value = pathDraft,
+                    onValueChange = { pathDraft = it.take(16_384) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3,
+                    maxLines = 6,
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    label = { Text("Данные векторного контура") }
+                )
+                TextButton(
+                    onClick = {
+                        if (pathDraft != layer.pathData) {
+                            editor.pushUndo()
+                            layer.pathData = pathDraft
+                            editor.reflow(layer.id)
+                        }
+                    },
+                    enabled = !layer.locked && pathDraft != layer.pathData
+                ) { Text("Применить контур") }
+            }
         }
         LayerType.TEXT -> {
             var editing by remember(layer.id) { mutableStateOf(false) }
