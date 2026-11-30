@@ -69,6 +69,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
     var tint by remember { mutableStateOf(0f) }
     var status by remember { mutableStateOf<String?>(null) }
     var pendingJpeg by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingPng by remember { mutableStateOf<ByteArray?>(null) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -102,6 +103,23 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
             }
         } else {
             pendingJpeg = null
+        }
+    }
+    val pngSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        val bytes = pendingPng
+        if (uri != null && bytes != null) {
+            scope.launch {
+                status = runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri, "w")?.use { it.write(bytes) }
+                            ?: throw IllegalStateException("Не удалось создать PNG")
+                    }
+                    "PNG сохранён без потери качества"
+                }.getOrElse { it.message ?: "Ошибка сохранения PNG" }
+                pendingPng = null
+            }
+        } else {
+            pendingPng = null
         }
     }
     val info by produceState<RawInfo?>(null, source) {
@@ -237,6 +255,24 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                         snapshot.recycle()
                     }
                 }, enabled = info?.bitmap != null) { Text("Экспорт JPEG") }
+                Button(onClick = {
+                    val bitmap = info?.bitmap ?: return@Button
+                    val snapshot = bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return@Button
+                    val adjustments = matrix.values.copyOf()
+                    scope.launch {
+                        try {
+                            status = "Подготовка PNG…"
+                            val bytes = withContext(Dispatchers.Default) { encodeRawPng(snapshot, adjustments) }
+                            pendingPng = bytes
+                            status = "Выберите место сохранения PNG."
+                            pngSaver.launch("NexCut-RAW.png")
+                        } catch (failure: Throwable) {
+                            status = failure.message ?: "Не удалось подготовить PNG"
+                        } finally {
+                            snapshot.recycle()
+                        }
+                    }
+                }, enabled = info?.bitmap != null) { Text("Экспорт PNG") }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 Button(
@@ -297,6 +333,20 @@ private fun encodeRawJpeg(source: Bitmap, matrixValues: FloatArray): ByteArray {
     try {
         android.graphics.Canvas(rendered).drawBitmap(source, 0f, 0f, paint)
         check(rendered.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+        return output.toByteArray()
+    } finally {
+        rendered.recycle()
+    }
+}
+
+
+private fun encodeRawPng(source: Bitmap, matrixValues: FloatArray): ByteArray {
+    val output = ByteArrayOutputStream()
+    val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix(matrixValues)) }
+    val rendered = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+    try {
+        android.graphics.Canvas(rendered).drawBitmap(source, 0f, 0f, paint)
+        check(rendered.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Не удалось подготовить PNG" }
         return output.toByteArray()
     } finally {
         rendered.recycle()
