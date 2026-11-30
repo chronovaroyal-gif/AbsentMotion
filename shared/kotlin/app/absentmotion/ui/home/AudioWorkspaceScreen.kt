@@ -840,6 +840,20 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             }, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) {
                                 Text(if (trackMuted.getOrNull(index) == true) "Включить" else "Без звука")
                             }
+                            Button(
+                                onClick = {
+                                    if (index in trackGains.indices) trackGains[index] = 1f
+                                    if (index in trackMuted.indices) trackMuted[index] = false
+                                    if (index in trackOffsetsMs.indices) trackOffsetsMs[index] = 0
+                                    if (index in trackFadeInMs.indices) trackFadeInMs[index] = 0
+                                    if (index in trackFadeOutMs.indices) trackFadeOutMs[index] = 0
+                                    if (soloTrackIndex == index) soloTrackIndex = -1
+                                    val effective = if (soloTrackIndex >= 0 && soloTrackIndex != index) 0f else mixMasterVolume
+                                    mixPlayers.getOrNull(index)?.setVolume(effective, effective)
+                                },
+                                enabled = !mixPreparing && !mixPlaying,
+                                colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                            ) { Text("Сброс") }
                         }
                     }
                     Slider(
