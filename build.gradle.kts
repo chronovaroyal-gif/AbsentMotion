@@ -15,9 +15,14 @@ plugins {
 project(":presentation") {
     plugins.withId("com.android.library") {
         extensions.configure<LibraryExtension>("android") {
-            sourceSets.getByName("main").java.apply {
-                srcDir(rootProject.file("kinetiframe-app-resources/src/main/java"))
-                exclude("com/donnclab/kinetiframe/presentation/common/BrandMark.kt")
+            sourceSets.getByName("main").kotlin.apply {
+                directories += rootProject.file("kinetiframe-app-resources/src/main/java").absolutePath
+                // Exclude only the upstream file; keep the NexCut replacement in the overlay directory.
+                exclude { element ->
+                    element.file.absolutePath.replace('\\\\', '/').endsWith(
+                        "/third_party/KinetiFrame/modules/presentation/src/main/java/com/donnclab/kinetiframe/presentation/common/BrandMark.kt"
+                    )
+                }
             }
         }
     }
