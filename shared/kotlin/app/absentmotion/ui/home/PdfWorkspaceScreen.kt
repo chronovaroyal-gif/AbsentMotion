@@ -2,6 +2,9 @@ package app.absentmotion.ui.home
 
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Canvas as AndroidCanvas
+import android.graphics.Color
 import java.io.ByteArrayOutputStream
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -23,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -56,6 +60,8 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var pageIndex by remember { mutableIntStateOf(0) }
     var pageRotation by remember { mutableIntStateOf(0) }
+    var annotationText by remember { mutableStateOf("") }
+    var appliedAnnotation by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var pendingPagePng by remember { mutableStateOf<ByteArray?>(null) }
     var pendingPagePdf by remember { mutableStateOf<ByteArray?>(null) }
@@ -128,7 +134,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
     DisposableEffect(document) { onDispose { document?.close() } }
     val totalPages = document?.renderer?.pageCount ?: 0
     if (totalPages > 0 && pageIndex >= totalPages) pageIndex = totalPages - 1
-    val bitmap by produceState<Bitmap?>(null, document, pageIndex, pageRotation) {
+    val bitmap by produceState<Bitmap?>(null, document, pageIndex, pageRotation, appliedAnnotation) {
         value = null
         val renderer = document?.renderer ?: return@produceState
         value = withContext(Dispatchers.IO) {
@@ -139,10 +145,27 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                     val scale = min(1600f / page.width, 2200f / page.height).coerceAtMost(2f)
                     val rendered = Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
                     page.render(rendered, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    if (pageRotation == 0) rendered else Bitmap.createBitmap(
+                    val rotated = if (pageRotation == 0) rendered else Bitmap.createBitmap(
                         rendered, 0, 0, rendered.width, rendered.height,
                         Matrix().apply { postRotate(pageRotation.toFloat()) }, true,
                     ).also { rendered.recycle() }
+                    if (appliedAnnotation.isBlank()) rotated else Bitmap.createBitmap(
+                        rotated.width, rotated.height, Bitmap.Config.ARGB_8888,
+                    ).also { annotated ->
+                        val canvas = AndroidCanvas(annotated)
+                        canvas.drawBitmap(rotated, 0f, 0f, null)
+                        val textSize = (rotated.width / 28f).coerceIn(18f, 72f)
+                        val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 220 }
+                        val foreground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = Color.BLACK
+                            this.textSize = textSize
+                            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                        }
+                        val baseline = rotated.height - textSize * 0.65f
+                        canvas.drawRect(0f, baseline - textSize * 1.25f, rotated.width.toFloat(), rotated.height.toFloat(), background)
+                        canvas.drawText(appliedAnnotation.take(120), 18f, baseline, foreground)
+                        rotated.recycle()
+                    }
                 } finally { page.close() }
             } catch (failure: Throwable) {
                 error = failure.message ?: "Не удалось отобразить страницу"
@@ -186,6 +209,17 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                 Text(if (totalPages > 0) "${pageIndex + 1} / $totalPages" else "—", color = Am.HomeInk, fontSize = 14.sp)
                 Spacer(Modifier.width(18.dp))
                 Button(onClick = { pageIndex = (pageIndex + 1).coerceAtMost(totalPages - 1) }, enabled = totalPages > 0 && pageIndex < totalPages - 1) { Text("Далее") }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = annotationText,
+                    onValueChange = { annotationText = it.take(120) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    label = { Text("Текст на странице") },
+                )
+                Button(onClick = { appliedAnnotation = annotationText.trim() }, enabled = bitmap != null && annotationText.isNotBlank()) { Text("Добавить") }
+                Button(onClick = { annotationText = ""; appliedAnnotation = "" }, enabled = appliedAnnotation.isNotBlank()) { Text("Убрать") }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { pageRotation = (pageRotation + 90) % 360 }, enabled = bitmap != null) { Text("Повернуть 90°") }
