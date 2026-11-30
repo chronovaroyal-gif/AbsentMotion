@@ -77,6 +77,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var recordingFile by remember { mutableStateOf<File?>(null) }
     var recording by remember { mutableStateOf(false) }
+    var recordPaused by remember { mutableStateOf(false) }
     var recordStatus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val player = remember { MediaPlayer() }
@@ -96,11 +97,13 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             recorder = active
             recordingFile = file
             recording = true
+            recordPaused = false
             recordStatus = "Идёт запись…"
         }.onFailure {
             recorder?.release()
             recorder = null
             recording = false
+            recordPaused = false
             recordStatus = "Ошибка записи: ${it.message ?: "не удалось запустить микрофон"}"
         }
     }
@@ -205,6 +208,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             recorder?.release()
                             recorder = null
                             recording = false
+                            recordPaused = false
                             if (file != null && file.exists() && file.length() > 0L) {
                                 tracks.add(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
                                 selected = tracks.lastIndex
@@ -217,6 +221,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             recorder?.release()
                             recorder = null
                             recording = false
+                            recordPaused = false
                             recordStatus = "Не удалось завершить запись: ${it.message ?: "ошибка файла"}"
                         }
                 } else if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -225,6 +230,18 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     recordPermission.launch(android.Manifest.permission.RECORD_AUDIO)
                 }
             }, colors = ButtonDefaults.buttonColors(containerColor = if (recording) Am.Card else Am.Navy, contentColor = if (recording) Am.HomeInk else Am.OnNavy)) { Text(if (recording) "Стоп" else "Запись") }
+            if (recording) {
+                Button(
+                    onClick = {
+                        runCatching {
+                            if (recordPaused) recorder?.resume() else recorder?.pause()
+                            recordPaused = !recordPaused
+                            recordStatus = if (recordPaused) "Запись приостановлена" else "Идёт запись…"
+                        }.onFailure { recordStatus = "Не удалось изменить состояние записи" }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                ) { Text(if (recordPaused) "Продолжить" else "Пауза") }
+            }
             Button(onClick = { picker.launch(arrayOf("audio/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Добавить") }
         }
         recordStatus?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), color = Am.HomeMid, fontSize = 12.sp) }
