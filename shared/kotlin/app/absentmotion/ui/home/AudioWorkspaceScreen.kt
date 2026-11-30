@@ -864,22 +864,21 @@ private fun exportAudioMix(
         ?: throw IllegalStateException("Не удалось создать WAV-файл")
     try {
         descriptor.use { pfd ->
-            java.io.FileOutputStream(pfd.fileDescriptor).use { output ->
-                output.write(wavHeader(rate, 2, 16, dataBytes))
-                var frame = 0L
-                val blockFrames = 16_384L
-                while (frame < totalFrames) {
-                    val next = minOf(totalFrames, frame + blockFrames)
-                    val fromUs = frame * 1_000_000L / rate
-                    val toUs = next * 1_000_000L / rate
-                    val pcm = mixer(fromUs, toUs)
-                    output.write(java.nio.ByteBuffer.allocate(pcm.size * 2)
-                        .order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                        .apply { asShortBuffer().put(pcm) }.array())
-                    frame = next
-                }
-                output.flush()
+            val output = java.io.FileOutputStream(pfd.fileDescriptor)
+            output.write(wavHeader(rate, 2, 16, dataBytes))
+            var frame = 0L
+            val blockFrames = 16_384L
+            while (frame < totalFrames) {
+                val next = minOf(totalFrames, frame + blockFrames)
+                val fromUs = frame * 1_000_000L / rate
+                val toUs = next * 1_000_000L / rate
+                val pcm = mixer(fromUs, toUs)
+                output.write(java.nio.ByteBuffer.allocate(pcm.size * 2)
+                    .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                    .apply { asShortBuffer().put(pcm) }.array())
+                frame = next
             }
+            output.flush()
         }
     } finally {
         (mixer as? java.io.Closeable)?.close()
