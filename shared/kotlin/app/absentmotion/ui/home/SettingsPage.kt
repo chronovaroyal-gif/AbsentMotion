@@ -116,7 +116,7 @@ internal enum class SettingsSection(@StringRes val title: Int, @StringRes val su
 private val Ease = tween<Float>(280, easing = FastOutSlowInEasing)
 
 @Composable
-internal fun SettingsPage(settings: AppSettings, onRestored: () -> Unit, onClose: () -> Unit) {
+internal fun SettingsPage(settings: AppSettings, onRestored: () -> Unit, onClose: () -> Unit, onApps: () -> Unit = {}) {
     var open by remember { mutableStateOf<SettingsSection?>(null) }
     var about by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
@@ -141,7 +141,7 @@ internal fun SettingsPage(settings: AppSettings, onRestored: () -> Unit, onClose
                 (slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { if (forward) it / 5 else -it / 5 } + fadeIn(tween(240, 60))) togetherWith
                     (slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { if (forward) -it / 5 else it / 5 } + fadeOut(tween(160)))
             }, label = "settings") { page ->
-                if (page == null) Main(settings, mainScroll, ::choose, { whatsNew = true }, { about = true }, { crashLogs = true }, onClose)
+                if (page == null) Main(settings, mainScroll, ::choose, { whatsNew = true }, { about = true }, { crashLogs = true }, onClose, onApps)
                 else Page(page, settings, onRestored, { help = true }, { demoNote = it }) { open = null }
             }
         }
@@ -213,6 +213,17 @@ private fun Main(
             var i = 0
             Appear(i++) { AppCard(settings, onWhatsNew) }
             Appear(i++) { WideTile(SettingsSection.Customization, swatches = true) { onOpen(SettingsSection.Customization) } }
+            Appear(i++) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Am.Card).pressable(onApps).padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Badge("tools", Color(0xFF0EA5A5), 38)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Приложения", color = Am.HomeInk, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text("Переключение рабочих пространств", color = Am.HomeDim, fontSize = 12.sp)
+                    }
+                    Icon(icon("chev"), null, Modifier.size(18.dp), tint = Am.HomeMid)
+                }
+            }
             listOf(SettingsSection.Editor, SettingsSection.Playback, SettingsSection.Projects, SettingsSection.Ai, SettingsSection.Backup,
                 SettingsSection.Tools, SettingsSection.Language, SettingsSection.Help).chunked(2).forEach { pair ->
                 Appear(i++) {
