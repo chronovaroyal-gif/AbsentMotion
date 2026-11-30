@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import android.graphics.Matrix
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -39,6 +40,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.provider.OpenableColumns
 import androidx.exifinterface.media.ExifInterface
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.theme.Am
@@ -54,6 +56,7 @@ private data class RawInfo(val bitmap: Bitmap?, val camera: String, val lens: St
 internal fun RawWorkspaceScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     var source by remember { mutableStateOf<android.net.Uri?>(null) }
+    var sourceName by remember { mutableStateOf<String?>(null) }
     var exposure by remember { mutableStateOf(0f) }
     var contrast by remember { mutableStateOf(1f) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -62,6 +65,11 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             source = uri
+            sourceName = runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment?.substringAfterLast('/')
             exposure = 0f
             contrast = 1f
             status = null
@@ -91,7 +99,11 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
         value = withContext(Dispatchers.IO) {
             try {
                 val exif = context.contentResolver.openInputStream(uri)?.use { ExifInterface(it) }
-                val preview = exif?.thumbnailBitmap ?: context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                val decoded = exif?.thumbnailBitmap ?: context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                val rotation = exif?.rotationDegrees ?: 0
+                val preview = if (decoded != null && rotation != 0) {
+                    Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
+                } else decoded
                 RawInfo(
                     preview,
                     listOfNotNull(exif?.getAttribute(ExifInterface.TAG_MAKE), exif?.getAttribute(ExifInterface.TAG_MODEL)).joinToString(" ").ifBlank { "Не указана" },
@@ -139,6 +151,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
             }
             info?.let { data ->
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(sourceName ?: "RAW-файл", color = Am.HomeInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Text("ПАРАМЕТРЫ СЪЁМКИ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text("Камера: ${data.camera} · Объектив: ${data.lens}", color = Am.HomeInk, fontSize = 12.sp)
                     Text("ISO ${data.iso} · ${data.exposure} · ${data.aperture} · ${data.dimensions}", color = Am.HomeInk, fontSize = 12.sp)
