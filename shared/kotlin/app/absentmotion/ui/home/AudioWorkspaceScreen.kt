@@ -258,8 +258,19 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     val openProjectPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { target ->
         if (target != null) {
             projectStatus = runCatching {
-                val raw = context.contentResolver.openInputStream(target)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                    ?: error("Не удалось прочитать файл проекта")
+                val raw = context.contentResolver.openInputStream(target)?.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8_192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 1_048_576) { "Файл проекта слишком большой (максимум 1 МБ)" }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toString(Charsets.UTF_8.name())
+                } ?: error("Не удалось прочитать файл проекта")
                 val project = JSONObject(raw)
                 require(project.optString("format") == "nexcut-audio-project") { "Это не проект NexCut Audio" }
                 require(project.optInt("version", 0) == 1) { "Версия проекта не поддерживается" }
