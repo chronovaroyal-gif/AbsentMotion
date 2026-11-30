@@ -70,7 +70,6 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
         }
     }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { uri ->
-        val selected = source
         val bytes = pendingJpeg
         if (uri != null && bytes != null) {
             scope.launch {
