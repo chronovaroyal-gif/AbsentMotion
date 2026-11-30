@@ -140,7 +140,7 @@ fun EditorScreen(
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("NexCut", fontSize = 16.sp, color = Color.White) },
+            title = { Text("NexCut Graphics", fontSize = 16.sp, color = Color.White) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF14121A)),
             navigationIcon = {
                 IconButton(onClick = onClose) {
