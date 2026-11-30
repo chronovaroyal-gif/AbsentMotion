@@ -60,6 +60,12 @@ import androidx.compose.ui.unit.sp
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.audio.Waveforms
+import app.absentmotion.audio.OfflineMix
+import app.absentmotion.audio.Resampler
+import app.absentmotion.export.wavHeader
+import app.absentmotion.model.Layer
+import app.absentmotion.model.Scene
+import app.absentmotion.model.XmlNode
 import kotlinx.coroutines.delay
 
 @Composable
@@ -75,6 +81,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var mixCompletedCount by remember { mutableIntStateOf(0) }
     var mixGeneration by remember { mutableIntStateOf(0) }
     var mixStatus by remember { mutableStateOf<String?>(null) }
+    var mixExportStatus by remember { mutableStateOf<String?>(null) }
     var mixMasterVolume by remember { mutableFloatStateOf(1f) }
     var soloTrackIndex by remember { mutableIntStateOf(-1) }
     fun remapSoloTrack(from: Int, to: Int) {
@@ -152,6 +159,24 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     withContext(Dispatchers.IO) { exportAudioSegment(context, source, target, trimStart, trimEnd) }
                     "Фрагмент сохранён в M4A"
                 }.getOrElse { "Ошибка экспорта: ${it.message ?: "не удалось обработать файл"}" }
+            }
+        }
+    }
+    val mixExportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { target ->
+        if (target != null) {
+            val sources = tracks.toList()
+            val gains = trackGains.toList()
+            val muted = trackMuted.toList()
+            val solo = soloTrackIndex
+            val master = mixMasterVolume
+            scope.launch {
+                mixExportStatus = "Сведение и экспорт WAV…"
+                mixExportStatus = runCatching {
+                    withContext(Dispatchers.IO) {
+                        exportAudioMix(context, sources, gains, muted, solo, master, target)
+                    }
+                    "Готовый WAV-микс сохранён"
+                }.getOrElse { "Ошибка экспорта микса: ${it.message ?: "не удалось обработать дорожки"}" }
             }
         }
     }
@@ -391,6 +416,13 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     enabled = tracks.isNotEmpty(),
                 )
                 Text("Одновременное прослушивание всех добавленных файлов. Громкость каждой дорожки настраивается отдельно.", color = Am.HomeMid, fontSize = 12.sp)
+                Button(
+                    onClick = { mixExportPicker.launch("NexCut-Audio-Mix.wav") },
+                    enabled = tracks.isNotEmpty() && !mixPreparing,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
+                ) { Text("Экспортировать общий микс · WAV") }
+                mixExportStatus?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
@@ -771,3 +803,85 @@ private fun exportAudioSegment(
 @Suppress("DEPRECATION")
 private fun createAudioRecorder(context: android.content.Context): MediaRecorder =
     if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+ 
+private fun audioDurationMs(context: android.content.Context, uri: Uri): Int {
+    val extractor = MediaExtractor()
+    return try {
+        extractor.setDataSource(context, uri, null)
+        (0 until extractor.trackCount).mapNotNull { index ->
+            val format = extractor.getTrackFormat(index)
+            if (format.containsKey(android.media.MediaFormat.KEY_DURATION)) {
+                format.getLong(android.media.MediaFormat.KEY_DURATION).takeIf { it > 0L }
+            } else null
+        }.maxOrNull()?.div(1000L)?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt()
+            ?: throw IllegalArgumentException("Не удалось определить длительность аудиофайла")
+    } finally {
+        extractor.release()
+    }
+}
+
+private fun exportAudioMix(
+    context: android.content.Context,
+    sources: List<Uri>,
+    gains: List<Float>,
+    muted: List<Boolean>,
+    soloTrackIndex: Int,
+    masterVolume: Float,
+    target: Uri,
+) {
+    require(sources.isNotEmpty()) { "Добавьте хотя бы одну аудиодорожку" }
+    val durations = sources.map { audioDurationMs(context, it) }
+    val totalMs = durations.maxOrNull() ?: 0
+    require(totalMs > 0) { "Не удалось определить длительность микса" }
+    val rate = 48_000
+    val totalFrames = totalMs.toLong() * rate / 1000L
+    val dataBytes = totalFrames * 4L
+    require(dataBytes <= 0xFFFFFFFFL - 36L) { "Микс слишком длинный для WAV; сократите дорожки" }
+    var scene = Scene.create("NexCut Audio Mix", 1, 1, 30, android.graphics.Color.BLACK)
+    sources.forEachIndexed { index, uri ->
+        val soloedOut = soloTrackIndex >= 0 && soloTrackIndex != index
+        val gain = if (muted.getOrNull(index) == true || soloedOut) 0f
+            else (gains.getOrElse(index) { 1f } * masterVolume).coerceIn(0f, 1f)
+        if (gain > 0f) {
+            val layer = Layer(
+                XmlNode(
+                    "audio",
+                    mapOf(
+                        "id" to Layer.newId().toString(),
+                        "src" to uri.toString(),
+                        "startTime" to "0",
+                        "endTime" to durations[index].toString(),
+                    ),
+                    listOf(XmlNode("gain", mapOf("value" to gain.toString()))),
+                ),
+            )
+            scene = scene.add(layer)
+        }
+    }
+    val mixer = OfflineMix.of(context, scene, Resampler.HIGH, rate)
+        ?: throw IllegalStateException("Нет дорожек, доступных для сведения")
+    val descriptor = context.contentResolver.openFileDescriptor(target, "w")
+        ?: throw IllegalStateException("Не удалось создать WAV-файл")
+    try {
+        descriptor.use { pfd ->
+            java.io.FileOutputStream(pfd.fileDescriptor).use { output ->
+                output.write(wavHeader(rate, 2, 16, dataBytes))
+                var frame = 0L
+                val blockFrames = 16_384L
+                while (frame < totalFrames) {
+                    val next = minOf(totalFrames, frame + blockFrames)
+                    val fromUs = frame * 1_000_000L / rate
+                    val toUs = next * 1_000_000L / rate
+                    val pcm = mixer(fromUs, toUs)
+                    output.write(java.nio.ByteBuffer.allocate(pcm.size * 2)
+                        .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                        .apply { asShortBuffer().put(pcm) }.array())
+                    frame = next
+                }
+                output.flush()
+            }
+        }
+    } finally {
+        (mixer as? java.io.Closeable)?.close()
+    }
+}
