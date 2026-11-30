@@ -24,6 +24,31 @@ class AudioClipTest {
         assertEquals(0.5f, clip.gainAt(500.0), 0.0001f)
     }
 
+    @Test fun trackGainKeyframesSupportFadeInAndFadeOut() {
+        val gain = XmlNode(
+            "gain",
+            mapOf("value" to "0.8"),
+            listOf(
+                XmlNode("kf", mapOf("t" to "0.000000", "v" to "0.0")),
+                XmlNode("kf", mapOf("t" to "0.250000", "v" to "0.8")),
+                XmlNode("kf", mapOf("t" to "0.750000", "v" to "0.8")),
+                XmlNode("kf", mapOf("t" to "1.000000", "v" to "0.0")),
+            ),
+        )
+        val layer = Layer(
+            XmlNode(
+                "audio",
+                mapOf("id" to "3", "startTime" to "0", "endTime" to "1000", "src" to "fade.m4a"),
+                listOf(gain),
+            ),
+        )
+        val clip = AudioClip(layer, "fade.m4a")
+        assertEquals(0f, clip.gainAt(0.0), 0.0001f)
+        assertEquals(0.8f, clip.gainAt(250.0), 0.0001f)
+        assertEquals(0.8f, clip.gainAt(500.0), 0.0001f)
+        assertEquals(0f, clip.gainAt(1000.0), 0.0001f)
+    }
+
     @Test fun aLoopWithoutAnEndUsesTheDecoderDurationWhenAvailable() {
         val open = clip("loop" to "true", "inTime" to "100")
         open.resolveDuration(400000)
