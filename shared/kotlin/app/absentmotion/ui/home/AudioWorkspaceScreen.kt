@@ -69,6 +69,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var mixPreparing by remember { mutableStateOf(false) }
     var mixPlaying by remember { mutableStateOf(false) }
     var mixPreparedCount by remember { mutableIntStateOf(0) }
+    var mixCompletedCount by remember { mutableIntStateOf(0) }
+    var mixGeneration by remember { mutableIntStateOf(0) }
     var mixStatus by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableIntStateOf(0) }
     var title by remember { mutableStateOf("Аудиофайл не выбран") }
@@ -344,9 +346,12 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     Button(
                         onClick = {
                             if (playing && prepared) { runCatching { player.pause() }; playing = false; previewingTrim = false }
-                            mixPlayers.forEach { runCatching { it.stop() }; runCatching { it.release() } }
+                            mixGeneration += 1
+                            val generation = mixGeneration
+                            mixPlayers.forEach { runCatching { it.release() } }
                             mixPlayers.clear()
                             mixPreparedCount = 0
+                            mixCompletedCount = 0
                             mixPlaying = false
                             mixPreparing = true
                             mixStatus = "Подготовка дорожек к одновременному воспроизведению…"
@@ -361,18 +366,28 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                         val layer = MediaPlayer()
                                         mixPlayers.add(layer)
                                         layer.setOnPreparedListener { ready ->
+                                            if (generation != mixGeneration) return@setOnPreparedListener
                                             ready.setVolume(gains.getOrElse(index) { 1f }, gains.getOrElse(index) { 1f })
                                             mixPreparedCount += 1
-                                            if (mixPreparedCount == mixPlayers.size) {
+                                            if (mixPreparedCount == sources.size && generation == mixGeneration) {
                                                 mixPlayers.forEach { it.start() }
                                                 mixPreparing = false
                                                 mixPlaying = true
                                                 mixStatus = "Все дорожки воспроизводятся одновременно"
                                             }
                                         }
-                                        layer.setOnCompletionListener { mixStatus = "Одна из дорожек завершилась" }
+                                        layer.setOnCompletionListener {
+                                            if (generation == mixGeneration) {
+                                                mixCompletedCount += 1
+                                                if (mixCompletedCount >= sources.size) {
+                                                    mixPlaying = false
+                                                    mixStatus = "Все дорожки завершены"
+                                                } else mixStatus = "Завершено дорожек: $mixCompletedCount из ${sources.size}"
+                                            }
+                                        }
                                         layer.setOnErrorListener { _, what, extra ->
-                                            mixPlayers.forEach { runCatching { it.stop() }; runCatching { it.release() } }
+                                            if (generation == mixGeneration) mixGeneration += 1
+                                            mixPlayers.forEach { runCatching { it.release() } }
                                             mixPlayers.clear()
                                             mixPreparing = false
                                             mixPlaying = false
@@ -383,6 +398,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                     }
                                     mixPlayers.forEach { it.prepareAsync() }
                                 } catch (error: Throwable) {
+                                    mixGeneration += 1
                                     mixPlayers.forEach { runCatching { it.release() } }
                                     mixPlayers.clear()
                                     mixPreparing = false
@@ -397,7 +413,11 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     ) { Text(if (mixPreparing) "Подготовка…" else "Слушать все вместе") }
                     Button(
                         onClick = {
-                            mixPlayers.forEach { runCatching { it.pause() } }
+                            mixGeneration += 1
+                            mixPlayers.forEach { runCatching { it.release() } }
+                            mixPlayers.clear()
+                            mixPreparedCount = 0
+                            mixCompletedCount = 0
                             mixPlaying = false
                             mixPreparing = false
                             mixStatus = "Прослушивание сведения остановлено"
