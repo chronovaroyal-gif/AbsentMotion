@@ -206,6 +206,7 @@ fun HomeScreen(
     engine: (() -> app.absentmotion.engine.EngineThread)? = null,
     onImportLink: (() -> Unit)? = null,
     onOpenAnimation: () -> Unit = {},
+    onOpenMotionGraphics: () -> Unit = {},
 ) {
     var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
@@ -282,7 +283,7 @@ fun HomeScreen(
                     onDuplicate = { val ids = picked.map { it.id }; chosen = emptySet(); duplicate(ids) },
                     onSend = { picked.singleOrNull()?.let { chosen = emptySet(); DeviceSend.scan(context, it) } },
                     onDelete = { deletingMany = picked },
-                ) else TopBar(onMenu = { scope.launch { drawer.open() } }, onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true }, onOpenAnimation = onOpenAnimation)
+                ) else TopBar(onMenu = { scope.launch { drawer.open() } }, onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true }, onOpenAnimation = onOpenAnimation, onOpenMotionGraphics = onOpenMotionGraphics)
                 val fill = Modifier.weight(1f)
                 if (page == 2) ToolsTab(fill, store, settings, customizingTools, { customizingTools = it }, onImportLink = { onImportLink?.invoke() }) { id -> version++; onOpen(id) }
                 else if (page == 1) TemplatesTab(version + changes, onTemplate, onTemplateProject, fill, query, engine) else ProjectsPane(
@@ -358,7 +359,7 @@ private val lastScroll = intArrayOf(0, 0)
 private const val SearchAnimMs = 200
 
 @Composable
-private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, page: Int, onSearch: (String?) -> Unit, settings: AppSettings, onCustomizeTools: () -> Unit, onOpenAnimation: () -> Unit) {
+private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, page: Int, onSearch: (String?) -> Unit, settings: AppSettings, onCustomizeTools: () -> Unit, onOpenAnimation: () -> Unit, onOpenMotionGraphics: () -> Unit) {
     val searching = search != null
     var shownText by remember { mutableStateOf(search.orEmpty()) }
     if (search != null) shownText = search
@@ -398,6 +399,14 @@ private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, 
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("Анимация", color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    Modifier.clip(RoundedCornerShape(8.dp)).background(Am.Card)
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenMotionGraphics)
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Графика", color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
