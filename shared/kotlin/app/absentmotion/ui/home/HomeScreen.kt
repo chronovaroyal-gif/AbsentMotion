@@ -9,6 +9,12 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
@@ -371,13 +377,55 @@ fun HomeScreen(
                 onPdf = { appsOpen = false; pdfTool = true },
                 onRaw = { appsOpen = false; rawTool = true },
             )
-            if (photoEdit) PhotoWorkspaceScreen(onClose = { photoEdit = false })
-            if (photoTool == 1) ConvertImageScreen { photoTool = 0 }
-            if (photoTool == 2) EnhanceImageScreen { photoTool = 0 }
-            if (audioTool) ExtractAudioScreen(onClose = { audioTool = false })
-            if (audioStudio) AudioWorkspaceScreen(onClose = { audioStudio = false })
-            if (pdfTool) PdfWorkspaceScreen(onClose = { pdfTool = false })
-            if (rawTool) RawWorkspaceScreen(onClose = { rawTool = false })
+            AnimatedVisibility(
+                visible = photoEdit,
+                enter = fadeIn(tween(280)) + scaleIn(initialScale = 0.94f, animationSpec = tween(300)),
+                exit = fadeOut(tween(180)) + scaleOut(targetScale = 0.97f, animationSpec = tween(180)),
+            ) {
+                PhotoWorkspaceScreen(onClose = { photoEdit = false })
+            }
+            AnimatedVisibility(
+                visible = photoTool == 1,
+                enter = fadeIn(tween(240)) + slideInVertically(initialOffsetY = { it / 10 }, animationSpec = tween(280)),
+                exit = fadeOut(tween(170)) + slideOutVertically(targetOffsetY = { it / 14 }, animationSpec = tween(170)),
+            ) {
+                ConvertImageScreen { photoTool = 0 }
+            }
+            AnimatedVisibility(
+                visible = photoTool == 2,
+                enter = fadeIn(tween(260)) + scaleIn(initialScale = 0.92f, animationSpec = tween(300)),
+                exit = fadeOut(tween(180)) + scaleOut(targetScale = 0.96f, animationSpec = tween(180)),
+            ) {
+                EnhanceImageScreen { photoTool = 0 }
+            }
+            AnimatedVisibility(
+                visible = audioTool,
+                enter = fadeIn(tween(240)) + slideInHorizontally(initialOffsetX = { it / 7 }, animationSpec = tween(280)),
+                exit = fadeOut(tween(170)) + slideOutHorizontally(targetOffsetX = { it / 10 }, animationSpec = tween(170)),
+            ) {
+                ExtractAudioScreen(onClose = { audioTool = false })
+            }
+            AnimatedVisibility(
+                visible = audioStudio,
+                enter = fadeIn(tween(280)) + scaleIn(initialScale = 0.95f, animationSpec = tween(320)),
+                exit = fadeOut(tween(190)) + scaleOut(targetScale = 0.97f, animationSpec = tween(190)),
+            ) {
+                AudioWorkspaceScreen(onClose = { audioStudio = false })
+            }
+            AnimatedVisibility(
+                visible = pdfTool,
+                enter = fadeIn(tween(260)) + slideInVertically(initialOffsetY = { it / 8 }, animationSpec = tween(300)),
+                exit = fadeOut(tween(180)) + slideOutVertically(targetOffsetY = { it / 12 }, animationSpec = tween(180)),
+            ) {
+                PdfWorkspaceScreen(onClose = { pdfTool = false })
+            }
+            AnimatedVisibility(
+                visible = rawTool,
+                enter = fadeIn(tween(280)) + slideInHorizontally(initialOffsetX = { -it / 8 }, animationSpec = tween(300)),
+                exit = fadeOut(tween(180)) + slideOutHorizontally(targetOffsetX = { -it / 12 }, animationSpec = tween(180)),
+            ) {
+                RawWorkspaceScreen(onClose = { rawTool = false })
+            }
         }
     }
 }
