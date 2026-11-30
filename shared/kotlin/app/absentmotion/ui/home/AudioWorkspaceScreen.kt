@@ -64,6 +64,12 @@ import kotlinx.coroutines.delay
 internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     val tracks = remember { mutableStateListOf<Uri>() }
+    val trackGains = remember { mutableStateListOf<Float>() }
+    val mixPlayers = remember { mutableStateListOf<MediaPlayer>() }
+    var mixPreparing by remember { mutableStateOf(false) }
+    var mixPlaying by remember { mutableStateOf(false) }
+    var mixPreparedCount by remember { mutableIntStateOf(0) }
+    var mixStatus by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableIntStateOf(0) }
     var title by remember { mutableStateOf("Аудиофайл не выбран") }
     var duration by remember { mutableIntStateOf(0) }
@@ -140,6 +146,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             val added = files.filterNot { it in existing }
             if (tracks.isEmpty()) selected = 0
             tracks.addAll(added)
+            trackGains.addAll(List(added.size) { 1f })
         }
     }
     DisposableEffect(Unit) {
@@ -148,6 +155,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             player.release()
             if (latestRecording) runCatching { latestRecorder?.stop() }
             runCatching { latestRecorder?.release() }
+            mixPlayers.forEach { runCatching { it.stop() }; runCatching { it.release() } }
+            mixPlayers.clear()
         }
     }
     LaunchedEffect(tracks.toList(), selected) {
@@ -231,6 +240,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             recordPaused = false
                             if (file != null && file.exists() && file.length() > 0L) {
                                 tracks.add(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
+                                trackGains.add(1f)
                                 selected = tracks.lastIndex
                                 recordStatus = "Запись добавлена в список аудио"
                             } else {
@@ -328,6 +338,73 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..1f)
                 Text("Скорость воспроизведения: ${"%.2f".format(java.util.Locale.ROOT, playbackSpeed)}×", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 29, enabled = prepared && android.os.Build.VERSION.SDK_INT >= 23)
+                Text("СВЕДЕНИЕ ДОРОЖЕК", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Одновременное прослушивание всех добавленных файлов. Громкость каждой дорожки настраивается отдельно.", color = Am.HomeMid, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            mixPlayers.forEach { runCatching { it.stop() }; runCatching { it.release() } }
+                            mixPlayers.clear()
+                            mixPreparedCount = 0
+                            mixPlaying = false
+                            mixPreparing = true
+                            mixStatus = "Подготовка дорожек к одновременному воспроизведению…"
+                            val sources = tracks.toList()
+                            val gains = trackGains.toList()
+                            if (sources.isEmpty()) {
+                                mixPreparing = false
+                                mixStatus = "Добавьте аудиофайлы"
+                            } else {
+                                try {
+                                    sources.forEachIndexed { index, uri ->
+                                        val layer = MediaPlayer()
+                                        mixPlayers.add(layer)
+                                        layer.setOnPreparedListener { ready ->
+                                            ready.setVolume(gains.getOrElse(index) { 1f }, gains.getOrElse(index) { 1f })
+                                            mixPreparedCount += 1
+                                            if (mixPreparedCount == mixPlayers.size) {
+                                                mixPlayers.forEach { it.start() }
+                                                mixPreparing = false
+                                                mixPlaying = true
+                                                mixStatus = "Все дорожки воспроизводятся одновременно"
+                                            }
+                                        }
+                                        layer.setOnErrorListener { _, what, extra ->
+                                            mixPlayers.forEach { runCatching { it.stop() }; runCatching { it.release() } }
+                                            mixPlayers.clear()
+                                            mixPreparing = false
+                                            mixPlaying = false
+                                            mixStatus = "Ошибка сведения дорожек ($what/$extra)"
+                                            true
+                                        }
+                                        layer.setDataSource(context, uri)
+                                    }
+                                    mixPlayers.forEach { it.prepareAsync() }
+                                } catch (error: Throwable) {
+                                    mixPlayers.forEach { runCatching { it.release() } }
+                                    mixPlayers.clear()
+                                    mixPreparing = false
+                                    mixPlaying = false
+                                    mixStatus = "Не удалось запустить сведение: ${error.message ?: "ошибка аудио"}"
+                                }
+                            }
+                        },
+                        enabled = tracks.isNotEmpty() && !mixPreparing,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
+                    ) { Text(if (mixPreparing) "Подготовка…" else "Слушать все вместе") }
+                    Button(
+                        onClick = {
+                            mixPlayers.forEach { runCatching { it.pause() } }
+                            mixPlaying = false
+                            mixPreparing = false
+                            mixStatus = "Прослушивание сведения остановлено"
+                        },
+                        enabled = mixPlaying || mixPreparing,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Стоп") }
+                }
+                mixStatus?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
                 Text("ОБРЕЗКА ФРАГМЕНТА", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("Начало: ${time(trimStart)}", color = Am.HomeInk, fontSize = 12.sp)
                 Slider(value = trimStart.toFloat().coerceIn(0f, trimEnd.coerceAtLeast(1).toFloat()), onValueChange = { trimStart = it.toInt().coerceAtMost((trimEnd - 250).coerceAtLeast(0)) }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = prepared && duration > 0)
@@ -379,6 +456,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text("ДОБАВЛЕННЫЕ ФАЙЛЫ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 tracks.forEachIndexed { index, uri ->
+                    Column(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Button(
                             onClick = { selected = index },
@@ -392,6 +470,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 if (index > 0) {
                                     val item = tracks.removeAt(index)
                                     tracks.add(index - 1, item)
+                                    val gain = trackGains.removeAt(index)
+                                    trackGains.add(index - 1, gain)
                                     when (selected) {
                                         index -> selected = index - 1
                                         index - 1 -> selected = index
@@ -406,6 +486,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                 if (index < tracks.lastIndex) {
                                     val item = tracks.removeAt(index)
                                     tracks.add(index + 1, item)
+                                    val gain = trackGains.removeAt(index)
+                                    trackGains.add(index + 1, gain)
                                     when (selected) {
                                         index -> selected = index + 1
                                         index + 1 -> selected = index
@@ -419,6 +501,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             onClick = {
                                 val wasCurrent = index == selected
                                 tracks.removeAt(index)
+                                trackGains.removeAt(index)
                                 when {
                                     tracks.isEmpty() -> {
                                         selected = 0
@@ -435,6 +518,18 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeMid),
                         ) { Text("Убрать") }
+                    }
+                    Text("Громкость дорожки: ${(trackGains.getOrElse(index) { 1f } * 100).toInt()}%", color = Am.HomeMid, fontSize = 11.sp)
+                    Slider(
+                        value = trackGains.getOrElse(index) { 1f },
+                        onValueChange = { gain ->
+                            if (index in trackGains.indices) {
+                                trackGains[index] = gain
+                                mixPlayers.getOrNull(index)?.setVolume(gain, gain)
+                            }
+                        },
+                        valueRange = 0f..1f,
+                    )
                     }
                 }
             }
