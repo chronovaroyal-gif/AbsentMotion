@@ -68,6 +68,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var volume by remember { mutableFloatStateOf(1f) }
     var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var playing by remember { mutableStateOf(false) }
+    var previewingTrim by remember { mutableStateOf(false) }
     var prepared by remember { mutableStateOf(false) }
     var continuePlaylist by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -149,6 +150,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
         Waveforms.request(context, tracks[selected].toString())
         prepared = false
         playing = false
+        previewingTrim = false
         failure = null
         position = 0
         try {
@@ -188,10 +190,18 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
             failure = error.message ?: "Не удалось открыть аудио"
         }
     }
-    LaunchedEffect(playing, prepared) {
+    LaunchedEffect(playing, prepared, previewingTrim, trimEnd, trimStart) {
         while (playing && prepared) {
             position = runCatching { player.currentPosition }.getOrDefault(position)
-            delay(250)
+            if (previewingTrim && position >= trimEnd) {
+                runCatching { player.pause() }
+                playing = false
+                previewingTrim = false
+                position = trimStart
+                runCatching { player.seekTo(trimStart) }
+                break
+            }
+            delay(100)
         }
     }
     LaunchedEffect(volume, prepared) { if (prepared) player.setVolume(volume, volume) }
@@ -300,8 +310,8 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     Spacer(Modifier.size(12.dp))
                     Button(onClick = {
                         if (prepared) {
-                            if (playing) { player.pause(); playing = false }
-                            else { player.start(); playing = true }
+                            if (playing) { player.pause(); playing = false; previewingTrim = false }
+                            else { previewingTrim = false; player.start(); playing = true }
                         }
                     }, enabled = prepared) { Text(if (playing) "Пауза" else "Воспроизвести") }
                     Spacer(Modifier.size(12.dp))
@@ -316,7 +326,27 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Slider(value = trimStart.toFloat().coerceIn(0f, trimEnd.coerceAtLeast(1).toFloat()), onValueChange = { trimStart = it.toInt().coerceAtMost((trimEnd - 250).coerceAtLeast(0)) }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = prepared && duration > 0)
                 Text("Конец: ${time(trimEnd)}", color = Am.HomeInk, fontSize = 12.sp)
                 Slider(value = trimEnd.toFloat().coerceIn(trimStart.toFloat(), duration.coerceAtLeast(1).toFloat()), onValueChange = { trimEnd = it.toInt().coerceAtLeast(trimStart + 250).coerceAtMost(duration) }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = prepared && duration > 0)
-                Button(onClick = { exportPicker.launch("NexCut-Audio-trim.m4a") }, enabled = prepared && trimEnd - trimStart >= 250, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Экспортировать фрагмент") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            if (prepared && trimEnd - trimStart >= 250) {
+                                previewingTrim = true
+                                position = trimStart
+                                player.seekTo(trimStart)
+                                player.start()
+                                playing = true
+                            }
+                        },
+                        enabled = prepared && trimEnd - trimStart >= 250,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Прослушать фрагмент") }
+                    Button(
+                        onClick = { exportPicker.launch("NexCut-Audio-trim.m4a") },
+                        enabled = prepared && trimEnd - trimStart >= 250,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
+                    ) { Text("Экспортировать") }
+                }
                 Button(
                     onClick = { tracks.getOrNull(selected)?.let { handoffToNexCut(context, it, "audio/*") } },
                     enabled = prepared,
