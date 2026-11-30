@@ -82,8 +82,9 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     val player = remember { MediaPlayer() }
     val startRecording: () -> Unit = {
         runCatching {
-            val file = File(context.cacheDir, "NexCut-recording-${System.currentTimeMillis()}.m4a")
-            val active = MediaRecorder()
+            val directory = context.getExternalFilesDir(null) ?: throw IllegalStateException("Нет доступной папки для записи")
+            val file = File(directory, "NexCut-recording-${System.currentTimeMillis()}.m4a")
+            val active = createAudioRecorder(context)
             active.setAudioSource(MediaRecorder.AudioSource.MIC)
             active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             active.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -415,3 +416,7 @@ private fun exportAudioSegment(
         runCatching { extractor.release() }
     }
 }
+
+@Suppress("DEPRECATION")
+private fun createAudioRecorder(context: android.content.Context): MediaRecorder =
+    if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
