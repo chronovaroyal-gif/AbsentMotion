@@ -315,6 +315,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                     } else {
                         Canvas(
                             Modifier.fillMaxSize()
+                                .padding(horizontal = 8.dp, vertical = 10.dp)
                                 .pointerInput(duration, prepared) {
                                     detectTapGestures { tap ->
                                         if (prepared && duration > 0 && size.width > 0) {
@@ -323,8 +324,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                             player.seekTo(target)
                                         }
                                     }
-                                }
-                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                                },
                         ) {
                             val centre = size.height / 2f
                             val step = 3.dp.toPx()
