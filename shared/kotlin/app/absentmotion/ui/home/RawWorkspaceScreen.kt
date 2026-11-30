@@ -228,6 +228,24 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
             Column(Modifier.fillMaxWidth().heightIn(max = 190.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text("Экспозиция: ${"%.1f".format(exposure)} EV", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = exposure, onValueChange = { exposure = it }, valueRange = -2f..2f)
+                Text("БЫСТРАЯ КОРРЕКЦИЯ ЭКСПОЗИЦИИ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Button(
+                        onClick = { showOriginalRaw = false; exposure = -1f },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                    ) { Text("Темнее", fontSize = 11.sp) }
+                    Button(
+                        onClick = { showOriginalRaw = false; exposure = 0f },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                    ) { Text("Нейтрально", fontSize = 11.sp) }
+                    Button(
+                        onClick = { showOriginalRaw = false; exposure = 1f },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                    ) { Text("Светлее", fontSize = 11.sp) }
+                }
                 Text("Контраст: ${(contrast * 100).toInt()}%", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = contrast, onValueChange = { contrast = it }, valueRange = 0.5f..1.8f)
                 Text("Насыщенность: ${(saturation * 100).toInt()}%", color = Am.HomeInk, fontSize = 13.sp)
