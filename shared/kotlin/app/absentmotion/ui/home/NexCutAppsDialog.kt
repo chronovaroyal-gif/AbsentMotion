@@ -31,6 +31,7 @@ internal fun NexCutAppsDialog(
     onPhotoConvert: () -> Unit,
     onPhotoEnhance: () -> Unit,
     onAudioExtract: () -> Unit,
+    onPdf: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -43,7 +44,8 @@ internal fun NexCutAppsDialog(
                 AppChoice("NexCut Photo", "Конвертация изображений", "image", onPhotoConvert)
                 AppChoice("NexCut Photo", "Улучшение изображений", "sparkles", onPhotoEnhance)
                 AppChoice("NexCut Audio", "Извлечение звука из видео · M4A / MP3", "audio", onAudioExtract)
-                Text("Полноценные аудиомонтаж, PDF и RAW ещё разрабатываются.", color = Am.HomeMid, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 5.dp))
+                AppChoice("NexCut PDF", "Открытие и просмотр PDF-документов", "document", onPdf)
+                Text("Расширенное редактирование PDF и RAW ещё разрабатывается.", color = Am.HomeMid, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 5.dp))
             }
         },
         confirmButton = {},
