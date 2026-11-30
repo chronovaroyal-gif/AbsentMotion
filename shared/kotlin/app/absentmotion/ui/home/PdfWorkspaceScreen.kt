@@ -67,7 +67,9 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
     val pageAnnotations = remember { mutableStateMapOf<Int, String>() }
     val pageAnnotationColors = remember { mutableStateMapOf<Int, Int>() }
     val pageAnnotationSizes = remember { mutableStateMapOf<Int, Float>() }
+    val pageAnnotationBackgrounds = remember { mutableStateMapOf<Int, Int>() }
     var annotationColor by remember { mutableIntStateOf(Color.BLACK) }
+    var annotationBackground by remember { mutableIntStateOf(Color.WHITE) }
     var annotationSize by remember { mutableStateOf(36f) }
     var pageRotation by remember { mutableIntStateOf(0) }
     var annotationText by remember { mutableStateOf("") }
@@ -94,7 +96,9 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
             pageAnnotations.clear()
             pageAnnotationColors.clear()
             pageAnnotationSizes.clear()
+            pageAnnotationBackgrounds.clear()
             annotationColor = Color.BLACK
+            annotationBackground = Color.WHITE
             annotationSize = 36f
             pageRotation = 0
             error = null
@@ -180,10 +184,11 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
         appliedAnnotation = pageAnnotations[currentSourcePage] ?: ""
         annotationText = appliedAnnotation
         annotationColor = pageAnnotationColors[currentSourcePage] ?: Color.BLACK
+        annotationBackground = pageAnnotationBackgrounds[currentSourcePage] ?: Color.WHITE
         annotationSize = pageAnnotationSizes[currentSourcePage] ?: 36f
     }
     if (totalPages > 0 && pageIndex >= totalPages) pageIndex = totalPages - 1
-    val bitmap by produceState<Bitmap?>(null, document, pageIndex, pageOrder.toList(), pageRotation, appliedAnnotation, annotationColor, annotationSize) {
+    val bitmap by produceState<Bitmap?>(null, document, pageIndex, pageOrder.toList(), pageRotation, appliedAnnotation, annotationColor, annotationBackground, annotationSize) {
         value = null
         val renderer = document?.renderer ?: return@produceState
         value = withContext(Dispatchers.IO) {
@@ -198,7 +203,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                         rendered, 0, 0, rendered.width, rendered.height,
                         Matrix().apply { postRotate(pageRotation.toFloat()) }, true,
                     ).also { rendered.recycle() }
-                    if (appliedAnnotation.isBlank()) rotated else annotatePdfPage(rotated, appliedAnnotation, annotationColor, annotationSize).also { rotated.recycle() }
+                    if (appliedAnnotation.isBlank()) rotated else annotatePdfPage(rotated, appliedAnnotation, annotationColor, annotationSize, annotationBackground).also { rotated.recycle() }
                 } finally { page.close() }
             } catch (failure: Throwable) {
                 error = failure.message ?: "Не удалось отобразить страницу"
@@ -274,6 +279,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                             pageAnnotations.remove(removedPage)
                             pageAnnotationColors.remove(removedPage)
                             pageAnnotationSizes.remove(removedPage)
+                            pageAnnotationBackgrounds.remove(removedPage)
                             pageIndex = pageIndex.coerceAtMost(pageOrder.lastIndex)
                         } else {
                             saveStatus = "В документе должна остаться хотя бы одна страница"
@@ -291,10 +297,13 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                     singleLine = true,
                     label = { Text("Текст на странице") },
                 )
-                Button(onClick = { appliedAnnotation = annotationText.trim(); if (currentSourcePage >= 0) { pageAnnotations[currentSourcePage] = appliedAnnotation; pageAnnotationColors[currentSourcePage] = annotationColor; pageAnnotationSizes[currentSourcePage] = annotationSize } }, enabled = bitmap != null && annotationText.isNotBlank()) { Text("Добавить") }
-                Button(onClick = { annotationText = ""; appliedAnnotation = ""; if (currentSourcePage >= 0) { pageAnnotations.remove(currentSourcePage); pageAnnotationColors.remove(currentSourcePage); pageAnnotationSizes.remove(currentSourcePage) } }, enabled = appliedAnnotation.isNotBlank()) { Text("Убрать") }
+                Button(onClick = { appliedAnnotation = annotationText.trim(); if (currentSourcePage >= 0) { pageAnnotations[currentSourcePage] = appliedAnnotation; pageAnnotationColors[currentSourcePage] = annotationColor; pageAnnotationSizes[currentSourcePage] = annotationSize; pageAnnotationBackgrounds[currentSourcePage] = annotationBackground } }, enabled = bitmap != null && annotationText.isNotBlank()) { Text("Добавить") }
+                Button(onClick = { annotationText = ""; appliedAnnotation = ""; if (currentSourcePage >= 0) { pageAnnotations.remove(currentSourcePage); pageAnnotationColors.remove(currentSourcePage); pageAnnotationSizes.remove(currentSourcePage); pageAnnotationBackgrounds.remove(currentSourcePage) } }, enabled = appliedAnnotation.isNotBlank()) { Text("Убрать") }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { annotationBackground = when (annotationBackground) { Color.WHITE -> Color.rgb(255, 244, 170); Color.TRANSPARENT -> Color.WHITE; else -> Color.TRANSPARENT } }, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) {
+                    Text("Фон: ${when (annotationBackground) { Color.WHITE -> "белый"; Color.TRANSPARENT -> "нет"; else -> "жёлтый" }}")
+                }
                 Button(onClick = { annotationColor = when (annotationColor) { Color.BLACK -> Color.RED; Color.RED -> Color.BLUE; else -> Color.BLACK } }, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) {
                     Text("Цвет: ${when (annotationColor) { Color.RED -> "красный"; Color.BLUE -> "синий"; else -> "чёрный" }}")
                 }
@@ -311,7 +320,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                             saveStatus = "Подготовка всех страниц…"
                             val result = runCatching {
                                 withContext(Dispatchers.IO) {
-                                    exportWholePdf(renderer, pageOrder.toList(), pageRotations.toMap(), pageAnnotations.toMap(), pageAnnotationColors.toMap(), pageAnnotationSizes.toMap())
+                                    exportWholePdf(renderer, pageOrder.toList(), pageRotations.toMap(), pageAnnotations.toMap(), pageAnnotationColors.toMap(), pageAnnotationSizes.toMap(), pageAnnotationBackgrounds.toMap())
                                 }
                             }
                             exportingWhole = false
@@ -435,6 +444,7 @@ private fun exportWholePdf(
     pageAnnotations: Map<Int, String>,
     pageAnnotationColors: Map<Int, Int>,
     pageAnnotationSizes: Map<Int, Float>,
+    pageAnnotationBackgrounds: Map<Int, Int>,
 ): ByteArray {
     require(pageOrder.isNotEmpty()) { "В документе нет страниц" }
     val output = ByteArrayOutputStream()
@@ -460,7 +470,7 @@ private fun exportWholePdf(
                     }
                     val annotation = pageAnnotations[sourceIndex].orEmpty()
                     if (annotation.isNotBlank()) {
-                        val annotated = annotatePdfPage(pageBitmap, annotation, pageAnnotationColors[sourceIndex] ?: Color.BLACK, pageAnnotationSizes[sourceIndex] ?: 36f)
+                        val annotated = annotatePdfPage(pageBitmap, annotation, pageAnnotationColors[sourceIndex] ?: Color.BLACK, pageAnnotationSizes[sourceIndex] ?: 36f, pageAnnotationBackgrounds[sourceIndex] ?: Color.WHITE)
                         pageBitmap.recycle()
                         pageBitmap = annotated
                     }
@@ -483,7 +493,7 @@ private fun exportWholePdf(
 }
 
 
-private fun annotatePdfPage(source: Bitmap, text: String, textColor: Int, requestedTextSize: Float): Bitmap {
+private fun annotatePdfPage(source: Bitmap, text: String, textColor: Int, requestedTextSize: Float, backgroundColor: Int): Bitmap {
     val result = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
     val canvas = AndroidCanvas(result)
     canvas.drawBitmap(source, 0f, 0f, null)
@@ -514,8 +524,10 @@ private fun annotatePdfPage(source: Bitmap, text: String, textColor: Int, reques
     val lineHeight = textSize * 1.2f
     val baseline = source.height - 10f - (lines.size - 1).coerceAtLeast(0) * lineHeight
     val top = (baseline - textSize - 8f).coerceAtLeast(0f)
-    val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 220 }
-    canvas.drawRect(0f, top, source.width.toFloat(), source.height.toFloat(), background)
+    if (backgroundColor != Color.TRANSPARENT) {
+        val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = backgroundColor; alpha = if (backgroundColor == Color.WHITE) 220 else 255 }
+        canvas.drawRect(0f, top, source.width.toFloat(), source.height.toFloat(), background)
+    }
     lines.forEachIndexed { index, line -> canvas.drawText(line, 18f, baseline + index * lineHeight, foreground) }
     return result
 }
