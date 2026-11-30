@@ -119,8 +119,8 @@ android {
         named("main") {
             kotlin.directories += "../shared/kotlin"
             // Community browser and its external form are not part of NexCut.
-            kotlin.exclude("app/absentmotion/ui/home/CommunityTab.kt")
-            kotlin.exclude("app/absentmotion/ui/home/CommunityGuidelines.kt")
+            java.exclude("app/absentmotion/ui/home/CommunityTab.kt")
+            java.exclude("app/absentmotion/ui/home/CommunityGuidelines.kt")
             res.directories += "../shared/res"
         }
         named("compat") {
