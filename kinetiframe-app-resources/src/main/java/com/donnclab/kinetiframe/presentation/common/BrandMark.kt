@@ -22,8 +22,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
-import com.donnclab.kinetiframe.presentation.R
 
 /** NexCut's static film/play mark. No inherited bouncing-ball artwork or animation. */
 @Composable
@@ -78,7 +76,7 @@ fun BrandBadge(modifier: Modifier = Modifier) {
         Box(contentAlignment = Alignment.Center) {
             BrandMark(
                 modifier = Modifier.fillMaxSize().padding(7.dp),
-                contentDescription = stringResource(R.string.brand_name),
+                contentDescription = "NexCut",
             )
         }
     }
