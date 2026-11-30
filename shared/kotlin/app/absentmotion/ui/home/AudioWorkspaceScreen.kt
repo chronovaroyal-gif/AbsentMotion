@@ -384,6 +384,34 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                         }
                         Button(
                             onClick = {
+                                if (index > 0) {
+                                    val item = tracks.removeAt(index)
+                                    tracks.add(index - 1, item)
+                                    when (selected) {
+                                        index -> selected = index - 1
+                                        index - 1 -> selected = index
+                                    }
+                                }
+                            },
+                            enabled = index > 0,
+                            colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                        ) { Text("↑") }
+                        Button(
+                            onClick = {
+                                if (index < tracks.lastIndex) {
+                                    val item = tracks.removeAt(index)
+                                    tracks.add(index + 1, item)
+                                    when (selected) {
+                                        index -> selected = index + 1
+                                        index + 1 -> selected = index
+                                    }
+                                }
+                            },
+                            enabled = index < tracks.lastIndex,
+                            colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                        ) { Text("↓") }
+                        Button(
+                            onClick = {
                                 val wasCurrent = index == selected
                                 tracks.removeAt(index)
                                 when {
