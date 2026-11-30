@@ -1,6 +1,8 @@
 package app.absentmotion.ui.home
 
 import android.graphics.Bitmap
+import android.graphics.Matrix
+import java.io.ByteArrayOutputStream
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -16,13 +18,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,8 +55,10 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
     var uri by remember { mutableStateOf<Uri?>(null) }
     var name by remember { mutableStateOf("") }
     var pageIndex by remember { mutableIntStateOf(0) }
+    var pageRotation by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var pendingPagePng by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingPagePdf by remember { mutableStateOf<ByteArray?>(null) }
     var saveStatus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { selected ->
@@ -70,6 +71,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
             }.getOrNull()?.takeIf { it.isNotBlank() } ?: selected.lastPathSegment?.substringAfterLast('/') ?: "PDF"
             runCatching { context.contentResolver.takePersistableUriPermission(selected, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             pageIndex = 0
+            pageRotation = 0
             error = null
             saveStatus = null
         }
@@ -91,6 +93,23 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
             pendingPagePng = null
         }
     }
+    val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { target ->
+        val bytes = pendingPagePdf
+        if (target != null && bytes != null) {
+            scope.launch {
+                saveStatus = runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(target, "w")?.use { it.write(bytes) }
+                            ?: throw IllegalStateException("Не удалось создать PDF")
+                    }
+                    "Страница сохранена в отдельный PDF"
+                }.getOrElse { it.message ?: "Не удалось сохранить PDF" }
+                pendingPagePdf = null
+            }
+        } else {
+            pendingPagePdf = null
+        }
+    }
     val document by produceState<PdfDocument?>(null, uri) {
         value = null
         val selected = uri ?: return@produceState
@@ -109,7 +128,7 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
     DisposableEffect(document) { onDispose { document?.close() } }
     val totalPages = document?.renderer?.pageCount ?: 0
     if (totalPages > 0 && pageIndex >= totalPages) pageIndex = totalPages - 1
-    val bitmap by produceState<Bitmap?>(null, document, pageIndex) {
+    val bitmap by produceState<Bitmap?>(null, document, pageIndex, pageRotation) {
         value = null
         val renderer = document?.renderer ?: return@produceState
         value = withContext(Dispatchers.IO) {
@@ -118,9 +137,12 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                 val page = renderer.openPage(pageIndex.coerceIn(0, renderer.pageCount - 1))
                 try {
                     val scale = min(1600f / page.width, 2200f / page.height).coerceAtMost(2f)
-                    Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).also {
-                        page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    }
+                    val rendered = Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                    page.render(rendered, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    if (pageRotation == 0) rendered else Bitmap.createBitmap(
+                        rendered, 0, 0, rendered.width, rendered.height,
+                        Matrix().apply { postRotate(pageRotation.toFloat()) }, true,
+                    ).also { rendered.recycle() }
                 } finally { page.close() }
             } catch (failure: Throwable) {
                 error = failure.message ?: "Не удалось отобразить страницу"
@@ -165,11 +187,12 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                 Spacer(Modifier.width(18.dp))
                 Button(onClick = { pageIndex = (pageIndex + 1).coerceAtMost(totalPages - 1) }, enabled = totalPages > 0 && pageIndex < totalPages - 1) { Text("Далее") }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { pageRotation = (pageRotation + 90) % 360 }, enabled = bitmap != null) { Text("Повернуть 90°") }
                 Button(
                     onClick = {
                         val page = bitmap ?: return@Button
-                        val output = java.io.ByteArrayOutputStream()
+                        val output = ByteArrayOutputStream()
                         if (page.compress(Bitmap.CompressFormat.PNG, 100, output)) {
                             pendingPagePng = output.toByteArray()
                             savePage.launch("NexCut-PDF-page-${pageIndex + 1}.png")
@@ -179,7 +202,29 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                     },
                     enabled = bitmap != null && error == null,
                     colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
-                ) { Text("Экспорт страницы в PNG") }
+                ) { Text("PNG") }
+                Button(
+                    onClick = {
+                        val page = bitmap ?: return@Button
+                        val output = ByteArrayOutputStream()
+                        val pdf = android.graphics.pdf.PdfDocument()
+                        try {
+                            val info = android.graphics.pdf.PdfDocument.PageInfo.Builder(page.width, page.height, 1).create()
+                            val targetPage = pdf.startPage(info)
+                            targetPage.canvas.drawBitmap(page, 0f, 0f, null)
+                            pdf.finishPage(targetPage)
+                            pdf.writeTo(output)
+                            pendingPagePdf = output.toByteArray()
+                            savePdf.launch("NexCut-PDF-page-${pageIndex + 1}.pdf")
+                        } catch (failure: Throwable) {
+                            saveStatus = failure.message ?: "Не удалось подготовить PDF"
+                        } finally {
+                            pdf.close()
+                        }
+                    },
+                    enabled = bitmap != null && error == null,
+                    colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
+                ) { Text("PDF") }
             }
             saveStatus?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), color = Am.HomeMid, fontSize = 12.sp) }
         }
