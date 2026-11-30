@@ -439,7 +439,22 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..1f)
                 Text("Скорость воспроизведения: ${"%.2f".format(java.util.Locale.ROOT, playbackSpeed)}×", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 29, enabled = prepared && android.os.Build.VERSION.SDK_INT >= 23)
-                Text("СВЕДЕНИЕ ДОРОЖЕК", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("СВЕДЕНИЕ ДОРОЖЕК", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Button(
+                        onClick = {
+                            val muteAll = tracks.indices.any { trackMuted.getOrNull(it) != true }
+                            tracks.indices.forEach { index ->
+                                if (index in trackMuted.indices) trackMuted[index] = muteAll
+                                val soloedOut = soloTrackIndex >= 0 && soloTrackIndex != index
+                                val gain = if (muteAll || soloedOut) 0f else trackGains.getOrElse(index) { 1f } * mixMasterVolume
+                                mixPlayers.getOrNull(index)?.let { active -> runCatching { active.setVolume(gain, gain) } }
+                            }
+                        },
+                        enabled = tracks.isNotEmpty() && !mixPreparing,
+                        colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                    ) { Text(if (tracks.isNotEmpty() && tracks.indices.all { trackMuted.getOrNull(it) == true }) "Включить все" else "Без звука все") }
+                }
                 Text("Общая громкость сведения: ${(mixMasterVolume * 100).toInt()}%", color = Am.HomeInk, fontSize = 12.sp)
                 Slider(
                     value = mixMasterVolume,
