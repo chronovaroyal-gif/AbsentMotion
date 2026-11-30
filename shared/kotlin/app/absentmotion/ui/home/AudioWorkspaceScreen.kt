@@ -73,6 +73,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var mixCompletedCount by remember { mutableIntStateOf(0) }
     var mixGeneration by remember { mutableIntStateOf(0) }
     var mixStatus by remember { mutableStateOf<String?>(null) }
+    var mixMasterVolume by remember { mutableFloatStateOf(1f) }
     var selected by remember { mutableIntStateOf(0) }
     var title by remember { mutableStateOf("Аудиофайл не выбран") }
     var duration by remember { mutableIntStateOf(0) }
@@ -344,6 +345,19 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                 Text("Скорость воспроизведения: ${"%.2f".format(java.util.Locale.ROOT, playbackSpeed)}×", color = Am.HomeInk, fontSize = 13.sp)
                 Slider(value = playbackSpeed, onValueChange = { playbackSpeed = it }, valueRange = 0.5f..2f, steps = 29, enabled = prepared && android.os.Build.VERSION.SDK_INT >= 23)
                 Text("СВЕДЕНИЕ ДОРОЖЕК", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Общая громкость сведения: ${(mixMasterVolume * 100).toInt()}%", color = Am.HomeInk, fontSize = 12.sp)
+                Slider(
+                    value = mixMasterVolume,
+                    onValueChange = { master ->
+                        mixMasterVolume = master
+                        mixPlayers.forEachIndexed { index, active ->
+                            val gain = if (trackMuted.getOrNull(index) == true) 0f else trackGains.getOrElse(index) { 1f }
+                            runCatching { active.setVolume(gain * master, gain * master) }
+                        }
+                    },
+                    valueRange = 0f..1f,
+                    enabled = tracks.isNotEmpty(),
+                )
                 Text("Одновременное прослушивание всех добавленных файлов. Громкость каждой дорожки настраивается отдельно.", color = Am.HomeMid, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
@@ -370,7 +384,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                                         mixPlayers.add(layer)
                                         layer.setOnPreparedListener { ready ->
                                             if (generation != mixGeneration) return@setOnPreparedListener
-                                            val gain = if (trackMuted.getOrNull(index) == true) 0f else gains.getOrElse(index) { 1f }
+                                            val gain = (if (trackMuted.getOrNull(index) == true) 0f else gains.getOrElse(index) { 1f }) * mixMasterVolume
                                             ready.setVolume(gain, gain)
                                             mixPreparedCount += 1
                                             if (mixPreparedCount == sources.size && generation == mixGeneration) {
