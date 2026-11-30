@@ -214,6 +214,28 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                         enabled = preview != null,
                         colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
                     ) { Text("В NexCut Video") }
+                    Button(
+                        onClick = {
+                            val image = preview ?: return@Button
+                            scope.launch {
+                                message = "Подготовка передачи в Graphics…"
+                                runCatching {
+                                    val shared = withContext(Dispatchers.IO) {
+                                        createNexCutShareUri(context, "Photo.jpg") { file ->
+                                            file.outputStream().use { output ->
+                                                check(image.compress(Bitmap.CompressFormat.JPEG, 95, output)) { "Не удалось подготовить JPEG" }
+                                            }
+                                        }
+                                    }
+                                    handoffToNexCutGraphics(context, shared, "image/jpeg")
+                                    message = "Фото передано в NexCut Graphics"
+                                }.onFailure { message = it.message ?: "Не удалось передать фото" }
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = preview != null,
+                        colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk),
+                    ) { Text("В Graphics") }
                 }
             }
         }
