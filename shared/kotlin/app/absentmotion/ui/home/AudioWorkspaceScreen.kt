@@ -1011,6 +1011,8 @@ private fun exportAudioMix(
                 frame = next
             }
             output.flush()
+            val unreadable = (mixer as? OfflineMix)?.unreadable.orEmpty()
+            check(unreadable.isEmpty()) { "Не удалось декодировать ${unreadable.size} аудиодорожек" }
         }
     } catch (failure: Throwable) {
         runCatching { context.contentResolver.delete(target, null, null) }
