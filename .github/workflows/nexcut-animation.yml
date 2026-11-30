@@ -63,15 +63,45 @@ jobs:
           NEXCUT_SIGNING_PASSWORD: ${{ secrets.NEXCUT_SIGNING_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$NEXCUT_SIGNING_KEY_BASE64" || { echo "::error::Add the NEXCUT_SIGNING_KEY_BASE64 repository secret."; exit 1; }
-          test -n "$NEXCUT_SIGNING_PASSWORD" || { echo "::error::Add the NEXCUT_SIGNING_PASSWORD repository secret."; exit 1; }
+
+          echo "=== CHECK PASSWORD FORMAT ==="
+          echo "Password length: ${#NEXCUT_SIGNING_PASSWORD}"
+
+          if [[ "$NEXCUT_SIGNING_PASSWORD" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Password format: OK"
+          else
+            echo "::error::GitHub password secret has an invalid format."
+            exit 1
+          fi
+
+          echo "=== DECODE KEYSTORE ==="
+          test -n "$NEXCUT_SIGNING_KEY_BASE64"
           printf '%s' "$NEXCUT_SIGNING_KEY_BASE64" | base64 -d > build/nexcut-release.p12
+          test -s build/nexcut-release.p12
+          echo "Keystore decoded: OK"
+
+          echo "=== VERIFY KEYSTORE WITH JAVA ==="
+          keytool -list \
+            -keystore build/nexcut-release.p12 \
+            -storetype PKCS12 \
+            -storepass "$NEXCUT_SIGNING_PASSWORD" \
+            -alias nexcut-release
+
+          echo "=== SIGN APK ==="
           APK="$(find android/build/outputs/apk/foss/release -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks build/nexcut-release.p12 --ks-type PKCS12 --ks-key-alias nexcut-release --ks-pass env:NEXCUT_SIGNING_PASSWORD --key-pass env:NEXCUT_SIGNING_PASSWORD --out "$APK.signed" "$APK"
+
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+            --ks build/nexcut-release.p12 \
+            --ks-type PKCS12 \
+            --ks-key-alias nexcut-release \
+            --ks-pass env:NEXCUT_SIGNING_PASSWORD \
+            --key-pass env:NEXCUT_SIGNING_PASSWORD \
+            --out "$APK.signed" "$APK"
+
           mv "$APK.signed" "$APK"
           rm -f build/nexcut-release.p12
-
+          
       - name: Validate APK packaging and signature
         run: python3 tools/apk_check.py --any-signer android/build/outputs/apk/foss/release/*.apk
 
