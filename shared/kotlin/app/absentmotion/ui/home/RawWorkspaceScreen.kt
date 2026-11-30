@@ -49,8 +49,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import java.io.ByteArrayOutputStream
+import com.homesoft.photo.libraw.LibRaw
 
-private data class RawInfo(val bitmap: Bitmap?, val camera: String, val lens: String, val iso: String, val exposure: String, val aperture: String, val dimensions: String, val warning: String?)
+private data class RawInfo(val bitmap: Bitmap?, val camera: String, val lens: String, val iso: String, val exposure: String, val aperture: String, val dimensions: String, val rawDecoded: Boolean, val warning: String?)
 
 @Composable
 internal fun RawWorkspaceScreen(onClose: () -> Unit) {
@@ -99,7 +100,23 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
         value = withContext(Dispatchers.IO) {
             try {
                 val exif = context.contentResolver.openInputStream(uri)?.use { ExifInterface(it) }
-                val decoded = exif?.thumbnailBitmap ?: context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                val rawBitmap = context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+                    LibRaw().use { raw ->
+                        if (raw.openFd(descriptor.fd) == 0) {
+                            raw.setQuality(3)
+                            raw.setHalfSize(false)
+                            raw.setOutputColorSpace(LibRaw.COLORSPACE_SRGB)
+                            raw.setCameraWhiteBalance(true)
+                            raw.setUseCameraMatrix(LibRaw.USE_CAMERA_MATRIX_DEFAULT)
+                            raw.setFbddNoiseReduction(1)
+                            if (raw.dcrawProcess() == 0) raw.getBitmap(Bitmap.Config.ARGB_8888) else null
+                        } else null
+                    }
+                }
+                val rawDecoded = rawBitmap != null
+                val decoded = rawBitmap?.let { runCatching { it.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull() }
+                    ?: exif?.thumbnailBitmap
+                    ?: context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
                 val rotation = exif?.rotationDegrees ?: 0
                 val preview = if (decoded != null && rotation != 0) {
                     Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
@@ -112,7 +129,12 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     exif?.getAttribute(ExifInterface.TAG_EXPOSURE_TIME)?.let { "$it s" } ?: "—",
                     exif?.getAttribute(ExifInterface.TAG_F_NUMBER)?.let { "f/$it" } ?: "—",
                     preview?.let { "${it.width} × ${it.height}" } ?: "—",
-                    if (preview == null) "Встроенный просмотрщик не смог прочитать RAW-превью. Полная RAW-разработка пока не подключена." else null,
+                    rawDecoded,
+                    when {
+                        preview == null -> "LibRaw не смог проявить файл, а встроенное превью отсутствует."
+                        !rawDecoded -> "RAW-данные не распознаны: показано только встроенное превью или обычное изображение."
+                        else -> null
+                    },
                 )
             } catch (failure: Throwable) {
                 RawInfo(null, "—", "—", "—", "—", "—", "—", failure.message ?: "Не удалось прочитать файл")
@@ -155,7 +177,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     Text("ПАРАМЕТРЫ СЪЁМКИ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text("Камера: ${data.camera} · Объектив: ${data.lens}", color = Am.HomeInk, fontSize = 12.sp)
                     Text("ISO ${data.iso} · ${data.exposure} · ${data.aperture} · ${data.dimensions}", color = Am.HomeInk, fontSize = 12.sp)
-                    Text("Коррекция применяется к встроенному превью. Полная RAW-проявка ещё не подключена.", color = Am.HomeMid, fontSize = 11.sp)
+                    Text(if (data.rawDecoded) "RAW проявлен движком LibRaw. Экспозиция и контраст регулируются поверх проявленного кадра." else "Сейчас показано только встроенное превью; полноценная RAW-проявка для этого файла не выполнена.", color = Am.HomeMid, fontSize = 11.sp)
                     data.warning?.let { Text(it, color = Am.HomeMid, fontSize = 11.sp) }
                 }
             }
@@ -175,7 +197,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     rendered.compress(Bitmap.CompressFormat.JPEG, 95, output)
                     pendingJpeg = output.toByteArray()
                     status = "Выберите место сохранения JPEG."
-                    saver.launch("NexCut-RAW-preview.jpg")
+                    saver.launch("NexCut-RAW.jpg")
                 }, enabled = info?.bitmap != null) { Text("Экспорт JPEG") }
             }
             status?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = Am.HomeMid, fontSize = 11.sp) }
