@@ -194,12 +194,12 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
                 ) { Text("Отразить по вертикали") }
                 Text("ФОРМАТ КАДРИРОВАНИЯ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("Исходный", "1:1", "4:3", "16:9").forEachIndexed { index, label ->
+                    listOf("Исходный", "1:1", "4:3", "16:9", "9:16").forEachIndexed { index, label ->
                         Button(onClick = { cropMode = index }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (cropMode == index) Am.Navy else Am.Card, contentColor = if (cropMode == index) Am.OnNavy else Am.HomeInk)) { Text(label, fontSize = 10.sp) }
                     }
                 }
                 if (cropMode != 0 && source != null) {
-                    val ratio = when (cropMode) { 1 -> 1f; 2 -> 4f / 3f; else -> 16f / 9f }
+                    val ratio = when (cropMode) { 1 -> 1f; 2 -> 4f / 3f; 3 -> 16f / 9f; else -> 9f / 16f }
                     val sourceRatio = source!!.width.toFloat() / source!!.height.coerceAtLeast(1)
                     val canMoveX = sourceRatio > ratio
                     val canMoveY = sourceRatio < ratio
@@ -362,7 +362,7 @@ private fun renderPhoto(
     flipVertical: Boolean,
     filterMode: Int,
 ): Bitmap {
-    val targetRatio = when (cropMode) { 1 -> 1f; 2 -> 4f / 3f; 3 -> 16f / 9f; else -> 0f }
+    val targetRatio = when (cropMode) { 1 -> 1f; 2 -> 4f / 3f; 3 -> 16f / 9f; 4 -> 9f / 16f; else -> 0f }
     val crop = if (targetRatio > 0f) {
         val sourceRatio = source.width.toFloat() / source.height.coerceAtLeast(1)
         val cropWidth: Int
