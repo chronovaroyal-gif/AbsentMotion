@@ -114,11 +114,6 @@ internal fun PhotoWorkspaceScreen(onClose: () -> Unit) {
             pendingJpeg = null
         }
     }
-    DisposableEffect(source) {
-        val ownedSource = source
-        onDispose { ownedSource?.recycle() }
-    }
-
     val savePngPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { target ->
         val bytes = pendingPng
         if (target != null && bytes != null) {
