@@ -218,11 +218,11 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
         if (files.isNotEmpty()) {
-            files.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
             val existing = tracks.toSet()
             val uniqueFiles = files.distinct().filterNot { it in existing }
             val availableSlots = (64 - tracks.size).coerceAtLeast(0)
             val added = uniqueFiles.take(availableSlots)
+            added.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
             if (tracks.isEmpty()) selected = 0
             tracks.addAll(added)
             trackGains.addAll(List(added.size) { 1f })
