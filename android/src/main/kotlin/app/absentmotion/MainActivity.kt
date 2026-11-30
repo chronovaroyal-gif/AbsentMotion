@@ -311,7 +311,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { androidx.compose.runtime.snapshotFlow { settings.openGl }.drop(1).collect { engine.restart() } }
         engine.fonts?.let { fonts -> lifecycleScope.launch { fonts.revision.collect { settings.uiFont?.takeIf { FontName.parse(it).source == "imported" && fonts.localFile(it) == null }?.let { settings.uiFont = null } } } }
         Updater.calm = ::updateCalm
-        lifecycleScope.launch { engineWorks(); startupReady = true }
+        lifecycleScope.launch { runCatching { engineWorks() }; startupReady = true }
         firstRun = FirstRun.of(settings, TestHooks.onboarding(intent).takeIf { savedInstanceState == null })
         whatsNew = app.absentmotion.ui.home.WhatsNewNotes.pending(this, settings)
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Am.HomeBg.toArgb()))
