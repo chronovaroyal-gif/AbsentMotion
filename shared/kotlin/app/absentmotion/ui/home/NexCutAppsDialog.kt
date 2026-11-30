@@ -30,6 +30,7 @@ internal fun NexCutAppsDialog(
     onGraphics: () -> Unit,
     onPhotoConvert: () -> Unit,
     onPhotoEnhance: () -> Unit,
+    onAudioExtract: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -41,7 +42,8 @@ internal fun NexCutAppsDialog(
                 AppChoice("NexCut Graphics", "Motion Graphics", "layers", onGraphics)
                 AppChoice("NexCut Photo", "Конвертация изображений", "image", onPhotoConvert)
                 AppChoice("NexCut Photo", "Улучшение изображений", "sparkles", onPhotoEnhance)
-                Text("Audio, PDF и RAW будут добавлены после реализации их рабочих редакторов.", color = Am.HomeMid, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 5.dp))
+                AppChoice("NexCut Audio", "Извлечение звука из видео · M4A / MP3", "audio", onAudioExtract)
+                Text("Полноценные аудиомонтаж, PDF и RAW ещё разрабатываются.", color = Am.HomeMid, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 5.dp))
             }
         },
         confirmButton = {},
