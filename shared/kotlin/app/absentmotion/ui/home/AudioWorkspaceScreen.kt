@@ -570,7 +570,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                         Button(onClick = {
                             val muted = trackMuted.getOrNull(index) == true
                             if (index in trackMuted.indices) trackMuted[index] = !muted
-                            val effectiveGain = if (!muted) 0f else trackGains.getOrElse(index) { 1f }
+                            val effectiveGain = (if (!muted) 0f else trackGains.getOrElse(index) { 1f }) * mixMasterVolume
                             mixPlayers.getOrNull(index)?.setVolume(effectiveGain, effectiveGain)
                         }, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) {
                             Text(if (trackMuted.getOrNull(index) == true) "Включить" else "Без звука")
@@ -581,7 +581,7 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
                         onValueChange = { gain ->
                             if (index in trackGains.indices) {
                                 trackGains[index] = gain
-                                val effectiveGain = if (trackMuted.getOrNull(index) == true) 0f else gain
+                                val effectiveGain = (if (trackMuted.getOrNull(index) == true) 0f else gain) * mixMasterVolume
                                 mixPlayers.getOrNull(index)?.setVolume(effectiveGain, effectiveGain)
                             }
                         },
