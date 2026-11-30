@@ -65,7 +65,9 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var pendingPagePng by remember { mutableStateOf<ByteArray?>(null) }
     var pendingPagePdf by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingWholePdf by remember { mutableStateOf<ByteArray?>(null) }
     var saveStatus by remember { mutableStateOf<String?>(null) }
+    var exportingWhole by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { selected ->
         if (selected != null) {
@@ -114,6 +116,23 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
             }
         } else {
             pendingPagePdf = null
+        }
+    }
+    val saveWholePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { target ->
+        val bytes = pendingWholePdf
+        if (target != null && bytes != null) {
+            scope.launch {
+                saveStatus = runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(target, "w")?.use { it.write(bytes) }
+                            ?: throw IllegalStateException("Не удалось создать PDF")
+                    }
+                    "Весь документ сохранён. Страницы преобразованы в изображения"
+                }.getOrElse { it.message ?: "Не удалось сохранить документ" }
+                pendingWholePdf = null
+            }
+        } else {
+            pendingWholePdf = null
         }
     }
     val document by produceState<PdfDocument?>(null, uri) {
@@ -222,6 +241,31 @@ internal fun PdfWorkspaceScreen(onClose: () -> Unit) {
                 Button(onClick = { annotationText = ""; appliedAnnotation = "" }, enabled = appliedAnnotation.isNotBlank()) { Text("Убрать") }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = {
+                        val renderer = document?.renderer ?: return@Button
+                        scope.launch {
+                            exportingWhole = true
+                            saveStatus = "Подготовка всех страниц…"
+                            val result = runCatching {
+                                withContext(Dispatchers.IO) {
+                                    exportWholePdf(renderer, pageIndex, pageRotation, appliedAnnotation)
+                                }
+                            }
+                            exportingWhole = false
+                            result.onSuccess {
+                                pendingWholePdf = it
+                                saveWholePdf.launch("NexCut-PDF-edited.pdf")
+                            }.onFailure {
+                                saveStatus = it.message ?: "Не удалось подготовить документ"
+                            }
+                        }
+                    },
+                    enabled = totalPages > 0 && !exportingWhole,
+                    colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy),
+                ) { Text(if (exportingWhole) "Подготовка…" else "Сохранить весь PDF") }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { pageRotation = (pageRotation + 90) % 360 }, enabled = bitmap != null) { Text("Повернуть 90°") }
                 Button(
                     onClick = {
@@ -272,5 +316,65 @@ private class PdfDocument(
     override fun close() {
         runCatching { renderer.close() }
         runCatching { descriptor.close() }
+    }
+}
+
+private fun exportWholePdf(
+    renderer: PdfRenderer,
+    editedPageIndex: Int,
+    editedPageRotation: Int,
+    annotation: String,
+): ByteArray {
+    val output = ByteArrayOutputStream()
+    val pdf = android.graphics.pdf.PdfDocument()
+    try {
+        for (index in 0 until renderer.pageCount) {
+            val page = renderer.openPage(index)
+            var bitmap: Bitmap? = null
+            try {
+                val scale = min(1800f / page.width, 2400f / page.height).coerceAtMost(2f)
+                val width = (page.width * scale).toInt().coerceAtLeast(1)
+                val height = (page.height * scale).toInt().coerceAtLeast(1)
+                bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                if (index == editedPageIndex && editedPageRotation != 0) {
+                    val rotated = Bitmap.createBitmap(
+                        bitmap, 0, 0, bitmap.width, bitmap.height,
+                        Matrix().apply { postRotate(editedPageRotation.toFloat()) }, true,
+                    )
+                    bitmap.recycle()
+                    bitmap = rotated
+                }
+                if (index == editedPageIndex && annotation.isNotBlank()) {
+                    val source = bitmap
+                    val annotated = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+                    val canvas = AndroidCanvas(annotated)
+                    canvas.drawBitmap(source, 0f, 0f, null)
+                    val textSize = (source.width / 28f).coerceIn(18f, 72f)
+                    val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 220 }
+                    val foreground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = Color.BLACK
+                        this.textSize = textSize
+                        typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                    }
+                    val baseline = source.height - textSize * 0.65f
+                    canvas.drawRect(0f, baseline - textSize * 1.25f, source.width.toFloat(), source.height.toFloat(), background)
+                    canvas.drawText(annotation.take(120), 18f, baseline, foreground)
+                    source.recycle()
+                    bitmap = annotated
+                }
+                val info = android.graphics.pdf.PdfDocument.PageInfo.Builder(bitmap.width, bitmap.height, index + 1).create()
+                val outputPage = pdf.startPage(info)
+                outputPage.canvas.drawBitmap(bitmap, 0f, 0f, null)
+                pdf.finishPage(outputPage)
+            } finally {
+                bitmap?.recycle()
+                page.close()
+            }
+        }
+        pdf.writeTo(output)
+        return output.toByteArray()
+    } finally {
+        pdf.close()
     }
 }
