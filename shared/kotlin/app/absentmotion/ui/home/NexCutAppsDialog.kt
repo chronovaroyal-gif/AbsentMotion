@@ -13,14 +13,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.runtime.Composable
 
 @Composable
 internal fun NexCutAppsDialog(
@@ -35,37 +38,93 @@ internal fun NexCutAppsDialog(
     onPdf: () -> Unit,
     onRaw: () -> Unit,
 ) {
+    var photoOptions by remember { mutableStateOf(false) }
+    var audioOptions by remember { mutableStateOf(false) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Приложения NexCut", color = Am.HomeInk, fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                AppChoice("NexCut Video", "Видеомонтаж", "play", onVideo)
-                AppChoice("NexCut Motion", "2D-анимация", "pencil", onMotion)
-                AppChoice("NexCut Graphics", "Motion Graphics", "layers", onGraphics)
-                AppChoice("NexCut Photo", "Конвертация изображений", "image", onPhotoConvert)
-                AppChoice("NexCut Photo", "Улучшение изображений", "sparkles", onPhotoEnhance)
-                AppChoice("NexCut Audio", "Аудиоплеер и список дорожек", "audio", onAudioStudio)
-                AppChoice("Инструмент Audio", "Извлечение звука из видео · M4A / MP3", "audio", onAudioExtract)
-                AppChoice("NexCut PDF", "Открытие и просмотр PDF-документов", "document", onPdf)
-                AppChoice("NexCut RAW", "RAW-превью, EXIF и экспорт JPEG", "camera", onRaw)
-                Text("Полная RAW-разработка с демозаикой ещё разрабатывается.", color = Am.HomeMid, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 5.dp))
+                AppChoice("NexCut Video", "Профессиональный видеомонтаж", "play", onVideo)
+                AppChoice("NexCut Motion", "2D-анимация и работа с костями", "motion", onMotion)
+                AppChoice("NexCut Graphics", "Векторная графика и слои", "layers", onGraphics)
+                AppChoice("NexCut Photo", "Редактирование и конвертация фото", "image", { photoOptions = true })
+                AppChoice("NexCut Audio", "Запись, монтаж и обработка звука", "audio", { audioOptions = true })
+                AppChoice("NexCut PDF", "Просмотр и работа с PDF-документами", "document", onPdf)
+                AppChoice("NexCut RAW", "Проявка и обработка RAW-фотографий", "camera", onRaw)
             }
         },
         confirmButton = {},
         containerColor = Am.Card,
         shape = RoundedCornerShape(20.dp),
     )
+
+    if (photoOptions) {
+        AlertDialog(
+            onDismissRequest = { photoOptions = false },
+            title = { Text("NexCut Photo", color = Am.HomeInk, fontWeight = FontWeight.SemiBold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    AppChoice("Конвертация фото", "Форматы и параметры изображения", "image") {
+                        photoOptions = false
+                        onPhotoConvert()
+                    }
+                    AppChoice("Улучшение фото", "Коррекция и повышение качества", "sparkles") {
+                        photoOptions = false
+                        onPhotoEnhance()
+                    }
+                }
+            },
+            confirmButton = {},
+            containerColor = Am.Card,
+            shape = RoundedCornerShape(20.dp),
+        )
+    }
+
+    if (audioOptions) {
+        AlertDialog(
+            onDismissRequest = { audioOptions = false },
+            title = { Text("NexCut Audio", color = Am.HomeInk, fontWeight = FontWeight.SemiBold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    AppChoice("Аудиостудия", "Дорожки, прослушивание и монтаж", "audio") {
+                        audioOptions = false
+                        onAudioStudio()
+                    }
+                    AppChoice("Извлечь аудио", "Получить звуковую дорожку из видео", "extract") {
+                        audioOptions = false
+                        onAudioExtract()
+                    }
+                }
+            },
+            confirmButton = {},
+            containerColor = Am.Card,
+            shape = RoundedCornerShape(20.dp),
+        )
+    }
 }
 
 @Composable
 private fun AppChoice(title: String, subtitle: String, iconName: String, onClick: () -> Unit) {
+    val icon = when (iconName) {
+        "play" -> HomeIcons.ProjectsTabOff
+        "motion" -> HomeIcons.Pencil
+        "layers" -> HomeIcons.Duplicate
+        "image" -> HomeIcons.ImageConvert
+        "audio" -> HomeIcons.Audio
+        "document" -> HomeIcons.Notes
+        "camera" -> HomeIcons.Aspect
+        "sparkles" -> HomeIcons.Enhance
+        "extract" -> HomeIcons.Export
+        else -> HomeIcons.Pencil
+    }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Am.HomeBg)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(HomeIcons.Pencil, null, Modifier.size(21.dp), tint = Am.HomeAccent)
+        Icon(icon, null, Modifier.size(21.dp), tint = Am.HomeAccent)
         Column(Modifier.weight(1f).padding(start = 11.dp)) {
             Text(title, color = Am.HomeInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text(subtitle, color = Am.HomeMid, fontSize = 12.sp)
