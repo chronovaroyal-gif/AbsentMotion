@@ -359,7 +359,7 @@ fun HomeScreen(
             Presence(settingsOpen) { SettingsPage(settings, onRestored = { version++ }, onClose = { settingsOpen = false }, onApps = { appsOpen = true; settingsOpen = false }) }
             if (appsOpen) NexCutAppsDialog(
                 onDismiss = { appsOpen = false },
-                onVideo = { appsOpen = false },
+                onVideo = { appsOpen = false; newProject() },
                 onMotion = { appsOpen = false; onOpenAnimation() },
                 onGraphics = { appsOpen = false; onOpenMotionGraphics() },
                 onPhotoConvert = { appsOpen = false; photoTool = 1 },
