@@ -34,6 +34,7 @@ internal fun NexCutAppsDialog(
     onGraphics: () -> Unit,
     onPhotoConvert: () -> Unit,
     onPhotoEnhance: () -> Unit,
+    onPhotoEdit: () -> Unit,
     onAudioExtract: () -> Unit,
     onAudioStudio: () -> Unit,
     onPdf: () -> Unit,
@@ -67,11 +68,15 @@ internal fun NexCutAppsDialog(
             title = { Text("NexCut Photo", color = Am.HomeInk, fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    AppChoice("Редактор фото", "Яркость, контраст, цвет, поворот и кадрирование", "image") {
+                        photoOptions = false
+                        onPhotoEdit()
+                    }
                     AppChoice("Конвертация фото", "Форматы и параметры изображения", "image") {
                         photoOptions = false
                         onPhotoConvert()
                     }
-                    AppChoice("Улучшение фото", "Коррекция и повышение качества", "sparkles") {
+                    AppChoice("Улучшение фото", "AI-коррекция и повышение качества", "sparkles") {
                         photoOptions = false
                         onPhotoEnhance()
                     }
