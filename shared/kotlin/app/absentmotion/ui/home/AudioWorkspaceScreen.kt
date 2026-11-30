@@ -4,6 +4,10 @@ import android.media.MediaPlayer
 import android.media.MediaExtractor
 import android.media.MediaMuxer
 import android.media.MediaCodec
+import android.media.MediaRecorder
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import java.io.File
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -69,8 +73,38 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
     var trimStart by remember { mutableIntStateOf(0) }
     var trimEnd by remember { mutableIntStateOf(0) }
     var exportStatus by remember { mutableStateOf<String?>(null) }
+    var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var recordingFile by remember { mutableStateOf<File?>(null) }
+    var recording by remember { mutableStateOf(false) }
+    var recordStatus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val player = remember { MediaPlayer() }
+    val startRecording: () -> Unit = {
+        runCatching {
+            val file = File(context.cacheDir, "NexCut-recording-${System.currentTimeMillis()}.m4a")
+            val active = MediaRecorder()
+            active.setAudioSource(MediaRecorder.AudioSource.MIC)
+            active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            active.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            active.setAudioEncodingBitRate(192_000)
+            active.setAudioSamplingRate(48_000)
+            active.setOutputFile(file.absolutePath)
+            active.prepare()
+            active.start()
+            recorder = active
+            recordingFile = file
+            recording = true
+            recordStatus = "Идёт запись…"
+        }.onFailure {
+            recorder?.release()
+            recorder = null
+            recording = false
+            recordStatus = "Ошибка записи: ${it.message ?: "не удалось запустить микрофон"}"
+        }
+    }
+    val recordPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startRecording() else recordStatus = "Для записи нужно разрешение на микрофон"
+    }
     val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { target ->
         val source = tracks.getOrNull(selected)
         if (target != null && source != null) {
@@ -93,7 +127,12 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
         }
     }
     DisposableEffect(Unit) {
-        onDispose { runCatching { player.stop() }; player.release() }
+        onDispose {
+            runCatching { player.stop() }
+            player.release()
+            if (recording) runCatching { recorder?.stop() }
+            recorder?.release()
+        }
     }
     LaunchedEffect(tracks.toList(), selected) {
         if (tracks.isEmpty()) return@LaunchedEffect
@@ -156,8 +195,37 @@ internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Назад") }
             Text("NexCut Audio", Modifier.weight(1f).padding(start = 12.dp), color = Am.HomeInk, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Button(onClick = {
+                if (recording) {
+                    val file = recordingFile
+                    runCatching { recorder?.stop() }
+                        .onSuccess {
+                            recorder?.release()
+                            recorder = null
+                            recording = false
+                            if (file != null && file.exists() && file.length() > 0L) {
+                                tracks.add(Uri.fromFile(file))
+                                selected = tracks.lastIndex
+                                recordStatus = "Запись добавлена в список аудио"
+                            } else {
+                                recordStatus = "Запись не содержит данных"
+                            }
+                        }
+                        .onFailure {
+                            recorder?.release()
+                            recorder = null
+                            recording = false
+                            recordStatus = "Не удалось завершить запись: ${it.message ?: "ошибка файла"}"
+                        }
+                } else if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    startRecording()
+                } else {
+                    recordPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                }
+            }, colors = ButtonDefaults.buttonColors(containerColor = if (recording) Am.Card else Am.Navy, contentColor = if (recording) Am.HomeInk else Am.OnNavy)) { Text(if (recording) "Стоп" else "Запись") }
             Button(onClick = { picker.launch(arrayOf("audio/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Добавить") }
         }
+        recordStatus?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), color = Am.HomeMid, fontSize = 12.sp) }
         if (tracks.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
