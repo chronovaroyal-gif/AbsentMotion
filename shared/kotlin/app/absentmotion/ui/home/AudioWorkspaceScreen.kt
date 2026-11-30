@@ -1,0 +1,155 @@
+package app.absentmotion.ui.home
+
+import android.media.MediaPlayer
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.absentmotion.platform.LocalContext
+import app.absentmotion.ui.theme.Am
+import kotlinx.coroutines.delay
+
+@Composable
+internal fun AudioWorkspaceScreen(onClose: () -> Unit) {
+    val context = LocalContext.current
+    val tracks = remember { mutableStateListOf<Uri>() }
+    var selected by remember { mutableIntStateOf(0) }
+    var title by remember { mutableStateOf("Аудиофайл не выбран") }
+    var duration by remember { mutableIntStateOf(0) }
+    var position by remember { mutableIntStateOf(0) }
+    var volume by remember { mutableFloatStateOf(1f) }
+    var playing by remember { mutableStateOf(false) }
+    var prepared by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    val player = remember { MediaPlayer() }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
+        if (files.isNotEmpty()) {
+            tracks.clear()
+            tracks.addAll(files)
+            selected = 0
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { runCatching { player.stop() }; player.release() }
+    }
+    LaunchedEffect(tracks.toList(), selected) {
+        if (tracks.isEmpty()) return@LaunchedEffect
+        prepared = false
+        playing = false
+        failure = null
+        position = 0
+        try {
+            player.reset()
+            player.setDataSource(context, tracks[selected])
+            player.setOnPreparedListener {
+                duration = it.duration.coerceAtLeast(0)
+                prepared = true
+                it.setVolume(volume, volume)
+            }
+            player.setOnCompletionListener { playing = false; position = duration }
+            player.prepareAsync()
+            title = tracks[selected].lastPathSegment?.substringAfterLast('/') ?: "Аудио ${selected + 1}"
+        } catch (error: Throwable) {
+            failure = error.message ?: "Не удалось открыть аудио"
+        }
+    }
+    LaunchedEffect(playing, prepared) {
+        while (playing && prepared) {
+            position = runCatching { player.currentPosition }.getOrDefault(position)
+            delay(250)
+        }
+    }
+    LaunchedEffect(volume, prepared) { if (prepared) player.setVolume(volume, volume) }
+
+    Column(Modifier.fillMaxSize().background(Am.HomeBg)) {
+        Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = Am.Card, contentColor = Am.HomeInk)) { Text("Назад") }
+            Text("NexCut Audio", Modifier.weight(1f).padding(start = 12.dp), color = Am.HomeInk, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Button(onClick = { picker.launch(arrayOf("audio/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) { Text("Добавить") }
+        }
+        if (tracks.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Аудиостудия", color = Am.HomeInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Добавьте аудиофайлы, прослушивайте их, переключайтесь между дорожками и регулируйте громкость.", color = Am.HomeMid, fontSize = 14.sp)
+                    Spacer(Modifier.height(18.dp))
+                    Button(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("Выбрать аудио") }
+                }
+            }
+        } else {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("ПЛЕЕР", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(title, color = Am.HomeInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(14.dp)).background(Am.Card), contentAlignment = Alignment.Center) {
+                    Text(if (prepared) "♫" else "Подготовка аудио…", color = Am.HomeAccent, fontSize = 42.sp)
+                }
+                Slider(value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f, onValueChange = { position = it.toInt() }, onValueChangeFinished = {
+                    if (prepared) player.seekTo(position)
+                }, valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = prepared)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(time(position), color = Am.HomeMid, fontSize = 12.sp)
+                    Text(time(duration), color = Am.HomeMid, fontSize = 12.sp)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = { if (prepared) player.seekTo((position - 10000).coerceAtLeast(0)) }, enabled = prepared) { Text("−10") }
+                    Spacer(Modifier.size(12.dp))
+                    Button(onClick = {
+                        if (prepared) {
+                            if (playing) { player.pause(); playing = false }
+                            else { player.start(); playing = true }
+                        }
+                    }, enabled = prepared) { Text(if (playing) "Пауза" else "Воспроизвести") }
+                    Spacer(Modifier.size(12.dp))
+                    Button(onClick = { if (prepared) player.seekTo((position + 10000).coerceAtMost(duration)) }, enabled = prepared) { Text("+10") }
+                }
+                Text("Громкость: ${(volume * 100).toInt()}%", color = Am.HomeInk, fontSize = 13.sp)
+                Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..1f)
+                failure?.let { Text(it, color = Am.HomeMid, fontSize = 12.sp) }
+                Spacer(Modifier.height(8.dp))
+                Text("ДОБАВЛЕННЫЕ ФАЙЛЫ", color = Am.HomeMid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                tracks.forEachIndexed { index, uri ->
+                    Button(onClick = { selected = index }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = if (index == selected) Am.Navy else Am.Card, contentColor = if (index == selected) Am.OnNavy else Am.HomeInk)) {
+                        Text(uri.lastPathSegment?.substringAfterLast('/') ?: "Аудио ${index + 1}", maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun time(ms: Int): String {
+    val seconds = ms.coerceAtLeast(0) / 1000
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+}
