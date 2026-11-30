@@ -146,7 +146,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     },
                 )
             } catch (failure: Throwable) {
-                RawInfo(null, "—", "—", "—", "—", "—", "—", failure.message ?: "Не удалось прочитать файл")
+                RawInfo(null, "—", "—", "—", "—", "—", "—", false, failure.message ?: "Не удалось прочитать файл")
             }
         }
     }
