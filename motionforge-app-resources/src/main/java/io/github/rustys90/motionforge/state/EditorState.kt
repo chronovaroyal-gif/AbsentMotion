@@ -128,10 +128,19 @@ class EditorState(private val context: Context, val media: MediaFiles) {
     fun updateComp(mutator: (Composition) -> Unit) {
         pushUndo()
         mutator(project.comp)
-        val duration = project.comp.durationMs.coerceAtLeast(100L)
+        // Keep the stored composition value valid, not just the local clamp.
+        project.comp.durationMs = project.comp.durationMs.coerceIn(100L, 3_600_000L)
+        val duration = project.comp.durationMs
         project.layers.forEach { layer ->
-            layer.outPointMs = layer.outPointMs.coerceIn(100L, duration)
-            layer.inPointMs = layer.inPointMs.coerceIn(0L, layer.outPointMs - 100L)
+            layer.inPointMs = layer.inPointMs.coerceIn(0L, duration - 100L)
+            layer.outPointMs = layer.outPointMs.coerceIn(layer.inPointMs + 100L, duration)
+            if (layer.type == LayerType.VIDEO && layer.mediaDurationMs > 0L) {
+                layer.mediaStartMs = layer.mediaStartMs.coerceIn(0L, layer.mediaDurationMs - 1L)
+                val available = layer.mediaDurationMs - layer.mediaStartMs
+                if (available >= 100L) {
+                    layer.outPointMs = minOf(layer.outPointMs, layer.inPointMs + available)
+                }
+            }
         }
         currentTimeMs = currentTimeMs.coerceIn(0L, duration)
         touch()
