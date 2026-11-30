@@ -880,6 +880,9 @@ private fun exportAudioMix(
             }
             output.flush()
         }
+    } catch (failure: Throwable) {
+        runCatching { context.contentResolver.delete(target, null, null) }
+        throw failure
     } finally {
         (mixer as? java.io.Closeable)?.close()
     }
