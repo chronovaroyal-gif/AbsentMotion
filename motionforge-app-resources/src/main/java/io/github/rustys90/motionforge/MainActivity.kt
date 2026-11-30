@@ -46,14 +46,40 @@ class MainActivity : ComponentActivity() {
 
     @Suppress("DEPRECATION")
     private fun importSharedMedia(source: Intent?) {
-        if (source?.action != Intent.ACTION_SEND) return
-        val uri = if (Build.VERSION.SDK_INT >= 33) {
-            source.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            source.getParcelableExtra<android.os.Parcelable>(Intent.EXTRA_STREAM) as? Uri
-        } ?: return
-        val isVideo = source.type?.startsWith("video/") == true
-        runCatching { editor.addMedia(uri, isVideo = isVideo) }
+        if (source == null) return
+        val uris = linkedSetOf<Uri>()
+        when (source.action) {
+            Intent.ACTION_SEND -> {
+                val stream = if (Build.VERSION.SDK_INT >= 33) {
+                    source.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    source.getParcelableExtra<android.os.Parcelable>(Intent.EXTRA_STREAM) as? Uri
+                }
+                stream?.let(uris::add)
+            }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                val streams = if (Build.VERSION.SDK_INT >= 33) {
+                    source.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+                } else {
+                    source.getParcelableArrayListExtra<android.os.Parcelable>(Intent.EXTRA_STREAM)
+                        .orEmpty().filterIsInstance<Uri>()
+                }
+                uris.addAll(streams)
+            }
+            Intent.ACTION_VIEW -> source.data?.let(uris::add)
+            else -> return
+        }
+        source.clipData?.let { clip ->
+            for (index in 0 until clip.itemCount) clip.getItemAt(index).uri?.let(uris::add)
+        }
+        uris.forEach { uri ->
+            val mime = runCatching { contentResolver.getType(uri) }.getOrNull()
+                ?: source.type.orEmpty()
+            val isVideo = mime.startsWith("video/")
+            if (isVideo || mime.startsWith("image/")) {
+                runCatching { editor.addMedia(uri, isVideo = isVideo) }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
