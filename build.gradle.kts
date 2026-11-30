@@ -19,7 +19,7 @@ project(":presentation") {
                 directories += rootProject.file("kinetiframe-app-resources/src/main/java").absolutePath
                 // Exclude only the upstream file; keep the NexCut replacement in the overlay directory.
                 exclude { element ->
-                    element.file.absolutePath.replace('\\\\', '/').endsWith(
+                    element.file.absolutePath.endsWith(
                         "/third_party/KinetiFrame/modules/presentation/src/main/java/com/donnclab/kinetiframe/presentation/common/BrandMark.kt"
                     )
                 }
