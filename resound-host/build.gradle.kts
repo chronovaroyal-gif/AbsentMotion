@@ -1,6 +1,43 @@
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.file.DirectoryProperty
+
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val resoundKotlinDir = rootProject.file("third_party/Resound/app/src/main/kotlin")
+
+abstract class StageResoundSources : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun stage() {
+        val source = sourceDir.get().asFile
+        val output = outputDir.get().asFile
+        output.deleteRecursively()
+        source.walkTopDown().filter { file ->
+            file.isFile && file.name != "MainActivity.kt" && file.name != "ResoundApp.kt"
+        }.forEach { file ->
+            val target = File(output, file.relativeTo(source).path)
+            target.parentFile.mkdirs()
+            file.copyTo(target, overwrite = true)
+        }
+    }
+}
+
+val stageResoundSources = tasks.register<StageResoundSources>("stageResoundSources") {
+    sourceDir.set(resoundKotlinDir)
+    outputDir.set(layout.buildDirectory.dir("generated/resoundSources"))
 }
 
 android {
@@ -9,6 +46,12 @@ android {
 
     defaultConfig {
         minSdk = 26
+        buildConfigField("String", "UPDATE_MANIFEST_URL", "\\"https://raw.githubusercontent.com/MikereDD/Resound/main/releases/update.json\\"")
+        buildConfigField("String", "UPDATE_DEV_MANIFEST_URL", "\\"https://raw.githubusercontent.com/MikereDD/Resound/main/releases/development/release-manifest.json\\"")
+        buildConfigField("String", "UPDATE_RELEASE_CERT_SHA256", "\\"3aaba0c794a652511c65272f7cf9210432a23069f5a27bd2d700c06891bed499\\"")
+        buildConfigField("String", "OUTPUT_SUBDIR", "\\"NexCut Audio\\"")
+        buildConfigField("boolean", "IS_DEVTEST", "false")
+        buildConfigField("String", "VERSION_NAME", "\\"1.0-nexcut\\"")
     }
 
     buildFeatures {
@@ -16,25 +59,25 @@ android {
         buildConfig = true
     }
 
-    buildConfigField("String", "UPDATE_MANIFEST_URL", "\"https://raw.githubusercontent.com/MikereDD/Resound/main/releases/update.json\"")
-    buildConfigField("String", "UPDATE_DEV_MANIFEST_URL", "\"https://raw.githubusercontent.com/MikereDD/Resound/main/releases/development/release-manifest.json\"")
-    buildConfigField("String", "UPDATE_RELEASE_CERT_SHA256", "\"3aaba0c794a652511c65272f7cf9210432a23069f5a27bd2d700c06891bed499\"")
-    buildConfigField("String", "OUTPUT_SUBDIR", "\"NexCut Audio\"")
-    buildConfigField("boolean", "IS_DEVTEST", "false")
-    buildConfigField("String", "VERSION_NAME", "\"1.0-nexcut\"")
+    sourceSets {
+        getByName("main") {
+            res.srcDir("../third_party/Resound/app/src/main/res")
+            manifest.srcFile("src/main/AndroidManifest.xml")
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
 
-    sourceSets {
-        getByName("main") {
-            java.srcDir("../third_party/Resound/app/src/main/kotlin")
-            java.exclude("**/MainActivity.kt", "**/ResoundApp.kt")
-            res.srcDir("../third_party/Resound/app/src/main/res")
-            manifest.srcFile("src/main/AndroidManifest.xml")
-        }
+androidComponents {
+    onVariants { variant ->
+        variant.sources.java?.addGeneratedSourceDirectory(
+            stageResoundSources,
+            StageResoundSources::outputDir,
+        )
     }
 }
 
