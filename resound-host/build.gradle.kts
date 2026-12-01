@@ -11,11 +11,16 @@ plugins {
 }
 
 val resoundKotlinDir = rootProject.file("third_party/Resound/app/src/main/kotlin")
+val resoundDebugKotlinDir = rootProject.file("third_party/Resound/app/src/debug/kotlin")
 
 abstract class StageResoundSources : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sourceDir: DirectoryProperty
+
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val debugSourceDir: DirectoryProperty
 
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
@@ -32,11 +37,24 @@ abstract class StageResoundSources : DefaultTask() {
             target.parentFile.mkdirs()
             file.copyTo(target, overwrite = true)
         }
+        // These two production-equivalent implementations live in upstream src/debug,
+        // not src/main, and are required by the editor screens at compile time.
+        listOf(
+            "com/typezero/resound/core/audio/PlayerRuntimeProvider.kt",
+            "com/typezero/resound/feature/timeline/TimelineDiagnostics.kt",
+        ).forEach { relativePath ->
+            val file = File(debugSourceDir.get().asFile, relativePath)
+            check(file.isFile) { "Missing required Resound variant source: $relativePath" }
+            val target = File(output, relativePath)
+            target.parentFile.mkdirs()
+            file.copyTo(target, overwrite = true)
+        }
     }
 }
 
 val stageResoundSources = tasks.register<StageResoundSources>("stageResoundSources") {
     sourceDir.set(resoundKotlinDir)
+    debugSourceDir.set(resoundDebugKotlinDir)
     outputDir.set(layout.buildDirectory.dir("generated/resoundSources"))
 }
 
