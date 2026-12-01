@@ -16,6 +16,17 @@ val crateDir: File = rootProject.file("third_party/CapCraft/src/crates/capcraft-
 val cargoWorkspaceDir: File = crateDir.parentFile.parentFile
 val capcraftJavaDir = File(crateDir, "android/app/src/main/java")
 val capcraftResDir = File(crateDir, "android/app/src/main/res")
+val stagedCapCraftJavaDir = layout.buildDirectory.dir("generated/capcraftSources")
+
+// AndroidSourceDirectorySet does not support Gradle's exclude() API. Stage the
+// upstream Kotlin sources while omitting its standalone Activity and the
+// original HomeScreen, which is replaced by the NexCut-branded generated copy.
+val stageCapCraftSources = tasks.register<Sync>("stageCapCraftSources") {
+    from(capcraftJavaDir) {
+        exclude("**/MainActivity.kt", "**/ui/home/HomeScreen.kt")
+    }
+    into(stagedCapCraftJavaDir)
+}
 val rustAbis: List<String> =
     providers.gradleProperty("capcraft.abis").getOrElse("arm64-v8a").split(',').map { it.trim() }.filter { it.isNotEmpty() }
 val minApi = 29
@@ -276,9 +287,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.srcDir(capcraftJavaDir)
-            java.exclude("**/MainActivity.kt")
-            java.exclude("**/ui/home/HomeScreen.kt")
+            java.setSrcDirs(listOf(stagedCapCraftJavaDir))
             res.srcDir(capcraftResDir)
         }
     }
