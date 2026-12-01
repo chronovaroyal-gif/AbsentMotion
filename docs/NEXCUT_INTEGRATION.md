@@ -48,9 +48,10 @@ Keep upstream projects and their attribution/notices intact. Do not copy source 
 - [x] AbsentMotion source/build structure inspected.
 - [x] KinetiFrame source, licence, module layout and app entry point inspected.
 - [x] Import KinetiFrame modules and app wiring into this repository.
-- [x] Add Trazo as a pinned source submodule, build its Android native library in CI, package it in the NexCut APK, and expose it as the hand-drawn editor destination.
+- [x] Add Trazo as a pinned source submodule, wire its internal NativeActivity destination, and add the ARM64 native-library build/package steps to CI.
+- [ ] Run the Android CI build and verify that the merged NexCut APK contains Trazo's native library.
 - [ ] Complete device validation of Trazo lifecycle, file access, audio permissions and export inside NexCut.
-- [ ] Expose and validate the KinetiFrame rigging studio from the NexCut app.
+- [x] Keep KinetiFrame available as the separate bone-animation destination; [ ] complete device validation of its rigging studio.
 - [ ] Add the unified NexCut launcher/home and branding.
 - [ ] Build and test one APK through GitHub Actions.
 
