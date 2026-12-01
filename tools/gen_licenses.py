@@ -5,12 +5,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "shared/assets/licenses.txt"
 
-TITLE = "AbsentMotion: licences and notices"
+TITLE = "NexCut: licences and notices"
 INTRO = (
-    "AbsentMotion is free and open source, licensed under the GNU General Public License, version 3 (the first part below). "
+    "NexCut is a modified creative studio based on the AbsentMotion open-source project, licensed under the GNU General Public License, version 3 (the first part below). "
     "It includes and uses third-party software and icons under their own licences, which follow. "
-    "This page is generated from the files LICENSE, NOTICE, THIRD_PARTY_NOTICES.md and docs/ICON_SOURCES.md of the source code, "
-    "https://github.com/Comett1225/AbsentMotion."
+    "This page preserves the applicable licence, copyright and attribution notices from the source distributions."
 )
 
 FENCE = re.compile(r"^(`{3,}|~{3,})")
