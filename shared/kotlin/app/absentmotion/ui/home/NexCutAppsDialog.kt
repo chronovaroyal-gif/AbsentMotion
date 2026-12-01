@@ -45,8 +45,6 @@ internal fun NexCutAppsDialog(
                 AppChoice("NexCut Studio", "Видео, фото, звук, эффекты и экспорт в одном редакторе", "play", onVideo)
                 AppChoice("NexCut Motion", "Рисованная анимация и анимация с костями", "motion", { motionOptions = true })
                 AppChoice("NexCut Graphics", "Композиции, слои, ключевые кадры и экспорт", "layers", onGraphics)
-                AppChoice("NexCut Photo", "Редактирование и конвертация фото", "image", { photoOptions = true })
-                AppChoice("NexCut Audio", "Запись, монтаж и обработка звука", "audio", { audioOptions = true })
                 AppChoice("NexCut PDF", "Просмотр и работа с PDF-документами", "document", onPdf)
                 AppChoice("NexCut RAW", "Проявка и обработка RAW-фотографий", "camera", onRaw)
             }
