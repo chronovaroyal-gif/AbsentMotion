@@ -275,8 +275,8 @@ android {
     sourceSets {
         getByName("main") {
             java.srcDir(capcraftJavaDir)
-            java.exclude("io/github/artcraftandroid/capcraft/MainActivity.kt")
-            java.exclude("io/github/artcraftandroid/capcraft/ui/home/HomeScreen.kt")
+            java.exclude("**/MainActivity.kt")
+            java.exclude("**/ui/home/HomeScreen.kt")
             res.srcDir(capcraftResDir)
         }
     }
