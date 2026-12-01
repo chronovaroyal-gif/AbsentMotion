@@ -10,9 +10,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") apply false
 }
 
-// Replace the upstream animated bouncing-ball mark in the checked-out KinetiFrame
-// source before its presentation module compiles. This avoids duplicate FQCNs and
-// keeps the animation engine and editor implementation intact.
+
+
+
 val replaceKinetiFrameBrandMark by tasks.registering(Copy::class) {
     from(layout.projectDirectory.file(
         "nexcut-branding/BrandMark.kt"
