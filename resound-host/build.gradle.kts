@@ -46,12 +46,12 @@ android {
 
     defaultConfig {
         minSdk = 26
-        buildConfigField("String", "UPDATE_MANIFEST_URL", "\\"https://raw.githubusercontent.com/MikereDD/Resound/main/releases/update.json\\"")
-        buildConfigField("String", "UPDATE_DEV_MANIFEST_URL", "\\"https://raw.githubusercontent.com/MikereDD/Resound/main/releases/development/release-manifest.json\\"")
-        buildConfigField("String", "UPDATE_RELEASE_CERT_SHA256", "\\"3aaba0c794a652511c65272f7cf9210432a23069f5a27bd2d700c06891bed499\\"")
-        buildConfigField("String", "OUTPUT_SUBDIR", "\\"NexCut Audio\\"")
+        buildConfigField("String", "UPDATE_MANIFEST_URL", "\"https://raw.githubusercontent.com/MikereDD/Resound/main/releases/update.json\"")
+        buildConfigField("String", "UPDATE_DEV_MANIFEST_URL", "\"https://raw.githubusercontent.com/MikereDD/Resound/main/releases/development/release-manifest.json\"")
+        buildConfigField("String", "UPDATE_RELEASE_CERT_SHA256", "\"3aaba0c794a652511c65272f7cf9210432a23069f5a27bd2d700c06891bed499\"")
+        buildConfigField("String", "OUTPUT_SUBDIR", "\"NexCut Audio\"")
         buildConfigField("boolean", "IS_DEVTEST", "false")
-        buildConfigField("String", "VERSION_NAME", "\\"1.0-nexcut\\"")
+        buildConfigField("String", "VERSION_NAME", "\"1.0-nexcut\"")
     }
 
     buildFeatures {
