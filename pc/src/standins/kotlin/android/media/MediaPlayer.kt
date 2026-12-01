@@ -14,6 +14,12 @@ import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.SourceDataLine
 
+class PlaybackParams {
+    private var speed = 1f
+    fun setSpeed(value: Float): PlaybackParams { speed = value; return this }
+    fun getSpeed(): Float = speed
+}
+
 open class MediaPlayer {
     fun interface OnPreparedListener { fun onPrepared(mp: MediaPlayer) }
     fun interface OnCompletionListener { fun onCompletion(mp: MediaPlayer) }
@@ -31,6 +37,8 @@ open class MediaPlayer {
     @Volatile private var warm: Playback? = null
 
     var isLooping = false
+    val playbackParams: PlaybackParams get() = PlaybackParams()
+    fun setPlaybackParams(params: PlaybackParams) {}
 
     val isPlaying: Boolean get() = runner?.done == false
     val duration: Int get() = probe?.durationUs?.takeIf { it > 0 }?.let { (it / 1000).toInt() } ?: -1

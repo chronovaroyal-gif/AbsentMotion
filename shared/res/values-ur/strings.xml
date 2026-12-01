@@ -2478,7 +2478,7 @@
     <string name="tools_downloader_intro">‏YouTube، Instagram، TikTok اور دوسرے سوشل میڈیا سے ویڈیوز اور تصاویر سیدھے آپ کی گیلری میں ڈاؤن لوڈ کرتا ہے۔ اس کے لیے ایک بار %1$d MB کا ایڈ آن درکار ہے۔</string>
     <string name="tools_download_progress">ڈاؤن لوڈ ہو رہا ہے %1$d%%</string>
     <string name="tools_more">آئندہ اپ ڈیٹس میں مزید ٹولز آئیں گے...</string>
-    <string name="tools_suggestions">کسی ٹول کی تجویز ہے؟ %1$s، %2$s یا %3$s پر بتائیں!</string>
+    <string name="tools_suggestions">نئے ٹولز کی تجاویز پر NexCut کی آئندہ اپ ڈیٹس میں غور کیا جا سکتا ہے۔</string>
     <string name="tools_github">GitHub</string>
     <string name="tools_form">فارم</string>
     <string name="effectbrowser_favorite_preset">پسندیدہ پریسیٹ</string>

@@ -226,7 +226,19 @@ object Color {
     @JvmStatic fun HSVToColor(a: Int, hsv: FloatArray): Int = (java.awt.Color.HSBtoRGB(hsv[0] / 360f, hsv[1], hsv[2]) and 0xffffff) or (a shl 24)
 }
 
-class Paint
+class Paint(flags: Int = 0) {
+    var color: Int = Color.BLACK
+    var textSize: Float = 12f
+    var alpha: Int = 255
+    var typeface: Typeface? = Typeface.DEFAULT
+    fun measureText(text: String): Float = text.length * textSize * 0.56f
+    fun breakText(text: String, measureForwards: Boolean, maxWidth: Float, measuredWidth: FloatArray?): Int {
+        val count = (maxWidth / (textSize * 0.56f).coerceAtLeast(1f)).toInt().coerceIn(0, text.length)
+        measuredWidth?.takeIf { it.isNotEmpty() }?.set(0, measureText(text.take(count)))
+        return count
+    }
+    companion object { const val ANTI_ALIAS_FLAG = 1 }
+}
 
 class Canvas(private val bitmap: Bitmap) {
     fun drawColor(color: Int) {
@@ -240,6 +252,21 @@ class Canvas(private val bitmap: Bitmap) {
     fun drawBitmap(source: Bitmap, left: Float, top: Float, paint: Paint?) {
         val g = bitmap.image.createGraphics()
         g.drawImage(source.image, left.toInt(), top.toInt(), null)
+        g.dispose()
+    }
+
+    fun drawRect(left: Float, top: Float, right: Float, bottom: Float, paint: Paint) {
+        val g = bitmap.image.createGraphics()
+        g.color = java.awt.Color(paint.color, true)
+        g.fillRect(left.toInt(), top.toInt(), (right - left).toInt(), (bottom - top).toInt())
+        g.dispose()
+    }
+
+    fun drawText(text: String, x: Float, y: Float, paint: Paint) {
+        val g = bitmap.image.createGraphics()
+        g.color = java.awt.Color(paint.color, true)
+        g.font = java.awt.Font("SansSerif", if (paint.typeface?.isBold == true) java.awt.Font.BOLD else java.awt.Font.PLAIN, paint.textSize.toInt().coerceAtLeast(1))
+        g.drawString(text, x, y)
         g.dispose()
     }
 }

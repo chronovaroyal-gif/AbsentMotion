@@ -2442,7 +2442,7 @@
     <string name="tools_downloader_intro">ดาวน์โหลดวิดีโอและรูปภาพจาก YouTube, Instagram, TikTok และโซเชียลมีเดียอื่นๆ ลงแกลเลอรีของคุณโดยตรง ต้องดาวน์โหลดส่วนเสริมขนาด %1$d MB เพียงครั้งเดียว</string>
     <string name="tools_download_progress">กำลังดาวน์โหลด %1$d%%</string>
     <string name="tools_more">จะมีเครื่องมือเพิ่มเติมในการอัปเดตครั้งต่อไป...</string>
-    <string name="tools_suggestions">มีข้อเสนอแนะเรื่องเครื่องมือไหม แจ้งได้ที่ %1$s, %2$s หรือ %3$s!</string>
+    <string name="tools_suggestions">ข้อเสนอแนะเกี่ยวกับเครื่องมือใหม่อาจได้รับการพิจารณาในการอัปเดต NexCut ในอนาคต</string>
     <string name="tools_github">GitHub</string>
     <string name="tools_form">แบบฟอร์ม</string>
     <string name="effectbrowser_favorite_preset">พรีเซ็ตโปรด</string>

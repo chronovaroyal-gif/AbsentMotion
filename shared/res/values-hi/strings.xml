@@ -2478,7 +2478,7 @@
     <string name="tools_downloader_intro">YouTube, Instagram, TikTok और दूसरे सोशल मीडिया से वीडियो और तस्वीरें सीधे आपकी गैलरी में डाउनलोड करता है। इसके लिए एक बार %1$d MB का ऐड-ऑन चाहिए।</string>
     <string name="tools_download_progress">डाउनलोड हो रहा है %1$d%%</string>
     <string name="tools_more">आने वाले अपडेट में और टूल आएँगे...</string>
-    <string name="tools_suggestions">किसी टूल का सुझाव है? %1$s, %2$s या %3$s पर बताएँ!</string>
+    <string name="tools_suggestions">नए टूल के सुझावों पर भविष्य के NexCut अपडेट में विचार किया जा सकता है।</string>
     <string name="tools_github">GitHub</string>
     <string name="tools_form">फ़ॉर्म</string>
     <string name="effectbrowser_favorite_preset">पसंदीदा प्रीसेट</string>

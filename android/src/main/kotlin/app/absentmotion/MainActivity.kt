@@ -194,6 +194,10 @@ class MainActivity : ComponentActivity() {
     private var engineProblem by mutableStateOf<String?>(null)
     private var problemShown by mutableStateOf(false)
     private var startupReady by mutableStateOf(false)
+    private var nexCutTransition by mutableStateOf<NexCutTransitionScene?>(null)
+    private var nexCutReturnTransition by mutableStateOf(false)
+    private var nexCutTransitionLaunch: (() -> Unit)? = null
+    private var waitingForNexCutChild = false
     private var elementNav: ((String) -> Unit)? = null
     private var effectLanguage = ""
     internal var memoryLow: () -> Boolean = { false }
@@ -361,8 +365,8 @@ class MainActivity : ComponentActivity() {
                                             onHistory = { historyFor = Triple(it.id, it.title, it.damaged) }, onSettings = deskMenu::openSettings, changes = projectsChanged,
                                             newTick = deskNewTick, onCollect = ::collectMedia, engine = { engine },
                                             onImportLink = { if (!opening && !openingProject) projectLinkInput = "" },
-                                            onOpenAnimation = { startActivity(Intent(this@MainActivity, com.donnclab.kinetiframe.MainActivity::class.java)) },
-                                            onOpenMotionGraphics = { startActivity(Intent(this@MainActivity, io.github.rustys90.motionforge.MainActivity::class.java)) },
+                                            onOpenAnimation = { openNexCutModule(NexCutTransitionScene.Motion, Intent(this@MainActivity, com.donnclab.kinetiframe.MainActivity::class.java)) },
+                                            onOpenMotionGraphics = { openNexCutModule(NexCutTransitionScene.Graphics, Intent(this@MainActivity, io.github.rustys90.motionforge.MainActivity::class.java)) },
                                         )
                                     }
                                 }
@@ -372,8 +376,8 @@ class MainActivity : ComponentActivity() {
                                 onTemplate = ::openTemplate, onTemplateProject = ::projectFromTemplate,
                                 onHistory = { historyFor = Triple(it.id, it.title, it.damaged) }, onCollect = ::collectMedia, changes = projectsChanged, engine = { engine },
                                 onImportLink = { if (!opening && !openingProject) projectLinkInput = "" },
-                                onOpenAnimation = { startActivity(Intent(this@MainActivity, com.donnclab.kinetiframe.MainActivity::class.java)) },
-                                onOpenMotionGraphics = { startActivity(Intent(this@MainActivity, io.github.rustys90.motionforge.MainActivity::class.java)) },
+                                onOpenAnimation = { openNexCutModule(NexCutTransitionScene.Motion, Intent(this@MainActivity, com.donnclab.kinetiframe.MainActivity::class.java)) },
+                                onOpenMotionGraphics = { openNexCutModule(NexCutTransitionScene.Graphics, Intent(this@MainActivity, io.github.rustys90.motionforge.MainActivity::class.java)) },
                             )
                         }
                         editingTemplate?.let { id ->
@@ -472,6 +476,19 @@ class MainActivity : ComponentActivity() {
                     onOpen = ::open, onCloseEditor = ::closeEditor, onChanged = { projectsChanged++ },
                 )
                 if (!startupReady && open == null) NexCutStartupOverlay()
+                nexCutTransition?.let { scene ->
+                    NexCutTransitionOverlay(scene) {
+                        val launch = nexCutTransitionLaunch
+                        nexCutTransitionLaunch = null
+                        nexCutTransition = null
+                        launch?.invoke()
+                    }
+                }
+                if (nexCutReturnTransition && nexCutTransition == null) {
+                    NexCutTransitionOverlay(NexCutTransitionScene.Return) {
+                        nexCutReturnTransition = false
+                    }
+                }
             }
         } }
         }
@@ -480,6 +497,20 @@ class MainActivity : ComponentActivity() {
     }
 
 
+
+    private fun openNexCutModule(scene: NexCutTransitionScene, intent: Intent) {
+        if (nexCutTransition != null) return
+        waitingForNexCutChild = true
+        nexCutTransitionLaunch = {
+            try {
+                startActivity(intent)
+            } catch (error: Exception) {
+                waitingForNexCutChild = false
+                Toast.makeText(this, "Не удалось открыть редактор", Toast.LENGTH_SHORT).show()
+            }
+        }
+        nexCutTransition = scene
+    }
 
     private fun openTemplate(id: String) {
         if (opening || openingProject) return
@@ -1011,6 +1042,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (waitingForNexCutChild) {
+            waitingForNexCutChild = false
+            nexCutReturnTransition = true
+        }
         Updater.resumed(this)
         androidx.core.app.NotificationManagerCompat.from(this).cancel(app.absentmotion.ui.home.UPDATED_NOTIFICATION_ID)
         engine.refreshMedia()

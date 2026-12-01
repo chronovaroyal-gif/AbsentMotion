@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -107,7 +106,6 @@ private fun deskIcon(name: String, path: String): ImageVector = ImageVector.Buil
 @Composable
 internal fun DeskSettings(settings: AppSettings, initial: SettingsPage, onClose: () -> Unit, onRestored: () -> Unit) {
     var page by remember { mutableStateOf(initial) }
-    val links = LocalUriHandler.current
     DeskModal(onClose) {
         DeskDialogHeader(stringResource(R.string.settings), onClose)
         SizedBox(Modifier.weight(1f).fillMaxWidth()) { maxWidth, _ ->
@@ -120,10 +118,6 @@ internal fun DeskSettings(settings: AppSettings, initial: SettingsPage, onClose:
                     SideItem(stringResource(entry.title), entry.icon(), page == entry, narrow) { page = entry }
                 }
                 Spacer(Modifier.height(16.dp))
-                val found = rememberReportLinks()
-                SideLink(stringResource(R.string.settings_report_issue)) { runCatching { links.openUri(found.form) } }
-                SideLink(stringResource(R.string.settings_suggest_feature)) { runCatching { links.openUri(found.feature) } }
-                SideLink(stringResource(R.string.join_discord)) { runCatching { links.openUri(found.discord) } }
                 val version = appVersion().trim()
                 if (version.isNotEmpty()) Text("V $version", Modifier.padding(start = 10.dp, top = 6.dp), color = Am.HomeDim, fontSize = 12.sp)
             }

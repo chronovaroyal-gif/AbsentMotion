@@ -57,6 +57,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private val WEBSITE = HOME_PAGE
+
 @Composable
 private fun PageHeader(title: String, onBack: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(start = if (onBack != null) 12.dp else 24.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {

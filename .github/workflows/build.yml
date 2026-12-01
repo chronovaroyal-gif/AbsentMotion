@@ -65,6 +65,28 @@ jobs:
         run: ./gradlew :app:assembleFossRelease --no-daemon
       - name: Check unsigned APK packaging
         run: python3 tools/apk_check.py --unsigned android/build/outputs/apk/foss/release/*.apk
+      - name: Sign an installable test APK
+        run: |
+          set -euo pipefail
+          mkdir -p android/build/installable
+          keytool -genkeypair -noprompt -v \
+            -keystore "$RUNNER_TEMP/nexcut-debug.keystore" \
+            -storepass android -keypass android -alias nexcut-debug \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=NexCut Debug,O=NexCut,C=US"
+          APK="$(find android/build/outputs/apk/foss/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/nexcut-debug.keystore" \
+            --ks-key-alias nexcut-debug \
+            --ks-pass pass:android --key-pass pass:android \
+            --out android/build/installable/NexCut-foss-arm64.apk "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs android/build/installable/NexCut-foss-arm64.apk
+          sha256sum android/build/installable/NexCut-foss-arm64.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nexcut-foss-installable-apk
+          path: android/build/installable/NexCut-foss-arm64.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: foss-apk
@@ -107,7 +129,7 @@ jobs:
         run: |
           rm -rf third_party/whisper.cpp/models third_party/whisper.cpp/examples third_party/whisper.cpp/bindings third_party/ncnn/examples third_party/ncnn/benchmark third_party/ncnn/python third_party/ncnn/images
           echo 'org.gradle.java.home=/usr/lib/jvm/java-21-openjdk-amd64' >> gradle.properties
-      - name: Build Skia for Android 8
+      - name: Build Skia for Android 9
         run: |
           tools/build_skia.sh compat
           tools/build_skia.sh compat32
@@ -123,10 +145,10 @@ jobs:
           path: |
             ${{ inputs.subdir || '.' }}/android/build/outputs/apk/compat/release/*.apk
             ${{ inputs.subdir || '.' }}/android/build/outputs/apk/compat32/release/*.apk
-      - name: Check that the native libraries load on Android 8
+      - name: Check that the native libraries load on Android 9
         run: |
-          python3 tools/api_floor.py --min 26 android/build/outputs/apk/compat/release/*.apk
-          python3 tools/api_floor.py --abi armeabi-v7a --min 26 android/build/outputs/apk/compat32/release/*.apk
+          python3 tools/api_floor.py --min 28 android/build/outputs/apk/compat/release/*.apk
+          python3 tools/api_floor.py --abi armeabi-v7a --min 28 android/build/outputs/apk/compat32/release/*.apk
 
   x86_64-apk:
     if: ${{ !inputs.diagnostic }}
@@ -182,7 +204,7 @@ jobs:
       - name: Check the lowest Android version the native libraries need
         run: |
           python3 tools/api_floor.py --abi x86_64 android/build/outputs/apk/foss/release/*.apk
-          python3 tools/api_floor.py --abi x86_64 --min 26 android/build/outputs/apk/compat/release/*.apk
+          python3 tools/api_floor.py --abi x86_64 --min 28 android/build/outputs/apk/compat/release/*.apk
 
   verify:
     runs-on: ubuntu-latest
@@ -201,6 +223,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ inputs.verify_ref || '' }}
+          submodules: recursive
       - name: Show the checked out source
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"

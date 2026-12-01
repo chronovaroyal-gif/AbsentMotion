@@ -205,7 +205,7 @@ private fun summary(section: SettingsSection): String =
 @Composable
 private fun Main(
     settings: AppSettings, scroll: ScrollState, onOpen: (SettingsSection) -> Unit, onWhatsNew: () -> Unit,
-    onAbout: () -> Unit, onCrashLogs: () -> Unit, onClose: () -> Unit,
+    onAbout: () -> Unit, onCrashLogs: () -> Unit, onClose: () -> Unit, onApps: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         Header(stringResource(R.string.settings), scroll, onClose)

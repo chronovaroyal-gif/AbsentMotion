@@ -2514,7 +2514,7 @@
     <string name="tools_downloader_intro">Descarga vídeos e imágenes de YouTube, Instagram, TikTok y otras redes sociales directamente a tu galería. Necesita un complemento de %1$d MB que se descarga una sola vez.</string>
     <string name="tools_download_progress">Descargando %1$d%%</string>
     <string name="tools_more">Habrá más herramientas en futuras actualizaciones...</string>
-    <string name="tools_suggestions">¿Tienes alguna sugerencia de herramientas? ¡Déjala en %1$s, en %2$s o en %3$s!</string>
+    <string name="tools_suggestions">Las sugerencias de nuevas herramientas podrán considerarse en futuras actualizaciones de NexCut.</string>
     <string name="tools_github">GitHub</string>
     <string name="tools_form">el formulario</string>
     <string name="effectbrowser_favorite_preset">Preajuste favorito</string>

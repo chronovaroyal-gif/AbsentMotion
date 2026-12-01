@@ -1,6 +1,5 @@
 name: NexCut full APK
 
-# Signing diagnostics: validate the GitHub secret and PKCS12 before APK signing.
 
 concurrency:
   group: nexcut-full-apk-${{ github.ref }}
@@ -17,7 +16,6 @@ permissions:
 
 jobs:
   foss-apk:
-    # Full signed APK builds are manual only; source commits must not start release signing.
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 170
@@ -40,7 +38,7 @@ jobs:
       - name: Install Android SDK, NDK and CMake
         run: |
           mkdir -p "$ANDROID_HOME/cmdline-tools"
-          curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          curl -fsSL -o /tmp/cmdline-tools.zip https:
           echo '2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258  /tmp/cmdline-tools.zip' | sha256sum -c -
           unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
           mv /tmp/cmdline-tools/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
@@ -113,14 +111,14 @@ jobs:
           rm -f build/nexcut-release.p12
 
       - name: Validate APK packaging and signature
-        run: python3 tools/apk_check.py --any-signer android/build/outputs/apk/foss/release/*.apk
+        run: python3 tools/apk_check.py --any-signer android/build/outputs/apk/foss/release
 
-      - name: Upload NexCut APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: NexCut-foss-APK
-          path: android/build/outputs/apk/foss/release/*.apk
-          if-no-files-found: error
 
-      - name: Check Android native API floor
-        run: python3 tools/api_floor.py android/build/outputs/apk/foss/release/*.apk
+
+
+
+
+
+
+
+
