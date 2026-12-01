@@ -1,6 +1,5 @@
 name: NexCut full APK
 
-# Signing diagnostics: validate the GitHub secret and PKCS12 before APK signing.
 
 concurrency:
   group: nexcut-full-apk-${{ github.ref }}
@@ -17,7 +16,6 @@ permissions:
 
 jobs:
   foss-apk:
-    # Full signed APK builds are manual only; source commits must not start release signing.
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 170
