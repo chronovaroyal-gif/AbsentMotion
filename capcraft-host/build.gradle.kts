@@ -91,8 +91,12 @@ abstract class CargoNdkBuild : DefaultTask() {
             environment("ANDROID_NDK_ROOT", ndkDir.get())
             environment("ANDROID_NDK", ndkDir.get())
             environment("CARGO_ENCODED_RUSTFLAGS", remap.joinToString("\u001f"))
+            // Run the same explicitly provisioned Rust toolchain as CI. The checkout
+            // may contain a toolchain override; plain cargo can otherwise select a
+            // toolchain without the Android standard library installed.
+            environment("RUSTUP_TOOLCHAIN", "stable")
             commandLine(
-                listOf(cargo.get(), "ndk") + targets +
+                listOf("rustup", "run", "stable", cargo.get(), "ndk") + targets +
                     listOf("--platform", apiLevel.get().toString(), "-o", out, "build", "--release", "-p", "capcraft-android", "--lib"),
             )
         }
