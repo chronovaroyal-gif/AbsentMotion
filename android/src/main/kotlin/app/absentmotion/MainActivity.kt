@@ -504,7 +504,6 @@ class MainActivity : ComponentActivity() {
         nexCutTransitionLaunch = {
             try {
                 startActivity(intent)
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             } catch (error: Exception) {
                 waitingForNexCutChild = false
                 Toast.makeText(this, "Не удалось открыть редактор", Toast.LENGTH_SHORT).show()
