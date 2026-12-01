@@ -15,3 +15,7 @@
 	path = third_party/MotionForge
 	url = https://github.com/Rustys90/motionforge.git
 	branch = main
+[submodule "third_party/ImageToolbox"]
+	path = third_party/ImageToolbox
+	url = https://github.com/T8RIN/ImageToolbox.git
+	branch = master
