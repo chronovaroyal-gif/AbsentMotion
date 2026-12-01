@@ -72,6 +72,20 @@ jobs:
           yes | "$SDKMANAGER" --channel=3 --licenses >/dev/null
           set -o pipefail
 
+      - name: Build Android FFmpeg for CapCraft
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_NDK_HOME="$SDK_ROOT/ndk/29.0.14206865"
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+          export ANDROID_NDK="$ANDROID_NDK_HOME"
+          test -d "$ANDROID_NDK_HOME"
+          sudo apt-get update
+          sudo apt-get install -y make pkg-config
+          bash third_party/CapCraft/src/scripts/ffmpeg-mobile.sh aarch64-linux-android
+          echo "FFMPEG_DIR=$GITHUB_WORKSPACE/third_party/CapCraft/src/vendor/ffmpeg/aarch64-linux-android" >> "$GITHUB_ENV"
+
       - name: Compile NexCut app and Resound integration (no APK)
         run: |
           chmod +x ./gradlew
