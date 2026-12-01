@@ -9,21 +9,21 @@ import io.github.rustys90.motionforge.render.FrameProvider
 import java.io.File
 import java.io.FileOutputStream
 
-/**
- * Exports a project to animated GIF. Pure Kotlin — no native dependencies.
- *
- * Pipeline: render frames -> sample colors -> median-cut palette (<=256) ->
- * nearest-color mapping with a quantized bucket LUT -> LZW compression.
- */
+
+
+
+
+
+
 object GifExporter {
 
-    /**
-     * @param fps playback frames per second (1..30)
-     * @param maxWidth output width cap; aspect preserved
-     * @param maxFrames hard cap on frame count (keeps files sane)
-     * @param onProgress fraction 0..1
-     * @param isCancelled polled each frame; true aborts
-     */
+    
+
+
+
+
+
+
     fun export(
         comp: Composition,
         layers: List<Layer>,
@@ -76,13 +76,13 @@ object GifExporter {
             FileOutputStream(outFile).use { out ->
                 val writer = GifWriter(out, outW, outH, palette)
                 writer.writeHeader()
-                val delayCs = (100 / fps).coerceIn(1, 255) // hundredths of a second
+                val delayCs = (100 / fps).coerceIn(1, 255) 
                 for (i in frames.indices) {
                     if (isCancelled()) return false
                     val indices = ByteArray(outW * outH)
                     mapToIndices(frames[i], indices, bucketToIndex)
                     writer.writeFrame(indices, delayCs)
-                    frames[i] = IntArray(0) // let GC reclaim as we go
+                    frames[i] = IntArray(0) 
                     onProgress(0.5f + (i.toFloat() / frames.size) * 0.5f)
                 }
                 writer.writeTrailer()
@@ -97,9 +97,9 @@ object GifExporter {
         }
     }
 
-    // ---------- palette ----------
+    
 
-    /** Quantize an ARGB pixel into one of 7x7x5 = 245 buckets. */
+    
     private fun bucketOf(pixel: Int): Int {
         val r = (pixel shr 16) and 0xFF
         val g = (pixel shr 8) and 0xFF
@@ -109,10 +109,10 @@ object GifExporter {
 
     private data class BucketStats(var count: Long, var r: Long, var g: Long, var b: Long)
 
-    /** Build a <=245 color palette: histogram the buckets across sampled pixels, take the most frequent. */
+    
     private fun buildPalette(frames: List<IntArray>, w: Int, h: Int): IntArray {
         val stats = Array(245) { BucketStats(0, 0, 0, 0) }
-        val step = ((w * h) / 20_000).coerceAtLeast(1) // sample ~20k pixels per frame
+        val step = ((w * h) / 20_000).coerceAtLeast(1) 
         for (pixels in frames) {
             var i = 0
             while (i < pixels.size) {
@@ -139,17 +139,17 @@ object GifExporter {
         }.let { arr -> arr.copyOf(maxOf(arr.size, 1)) }
     }
 
-    /**
-     * Precompute bucket -> palette index lookup. For buckets absent from the
-     * palette, find the nearest palette color once (245 x palette searches).
-     */
+    
+
+
+
     private fun buildBucketLut(palette: IntArray): IntArray {
         val lut = IntArray(245)
         for (b in 0 until 245) {
             val br = (b / 35)
             val bg = (b % 35) / 5
             val bb = b % 5
-            // Bucket center in 0..255.
+            
             val r = br * 256 / 7 + 18
             val g = bg * 256 / 7 + 18
             val bb8 = bb * 256 / 5 + 25
@@ -177,7 +177,7 @@ object GifExporter {
         }
     }
 
-    // ---------- GIF writer ----------
+    
 
     private class GifWriter(
         private val out: FileOutputStream,
@@ -185,7 +185,7 @@ object GifExporter {
         private val height: Int,
         palette: IntArray
     ) {
-        // GIF requires the global color table size to be a power of two (2^(n+1)).
+        
         val tableSize: Int
         val table: ByteArray
 
@@ -205,12 +205,12 @@ object GifExporter {
 
         fun writeHeader() {
             out.write("GIF89a".toByteArray(Charsets.US_ASCII))
-            // Logical Screen Descriptor.
+            
             out.write(width and 0xFF)
             out.write((width shr 8) and 0xFF)
             out.write(height and 0xFF)
             out.write((height shr 8) and 0xFF)
-            // Packed: GCT flag | color resolution (111) | sort (0) | GCT size.
+            
             var sizeBits = 0
             var s = 2
             while (s < tableSize) {
@@ -218,39 +218,39 @@ object GifExporter {
                 sizeBits++
             }
             out.write(0x80 or 0x70 or sizeBits)
-            out.write(0) // background color index
-            out.write(0) // pixel aspect ratio
+            out.write(0) 
+            out.write(0) 
             out.write(table)
-            // NETSCAPE2.0 looping extension (infinite loop).
-            out.write(0x21) // extension introducer
-            out.write(0xFF) // application extension
-            out.write(11)   // block size
+            
+            out.write(0x21) 
+            out.write(0xFF) 
+            out.write(11)   
             out.write("NETSCAPE2.0".toByteArray(Charsets.US_ASCII))
-            out.write(3)    // sub-block size
+            out.write(3)    
             out.write(1)
-            out.write(0)    // loop count low
-            out.write(0)    // loop count high (0 = infinite)
-            out.write(0)    // block terminator
+            out.write(0)    
+            out.write(0)    
+            out.write(0)    
         }
 
         fun writeFrame(indices: ByteArray, delayCs: Int) {
-            // Graphic Control Extension.
+            
             out.write(0x21)
             out.write(0xF9)
             out.write(4)
-            out.write(0x04) // disposal: restore to background
+            out.write(0x04) 
             out.write(delayCs and 0xFF)
             out.write((delayCs shr 8) and 0xFF)
-            out.write(0) // transparent index (unused)
-            out.write(0) // block terminator
-            // Image Descriptor.
+            out.write(0) 
+            out.write(0) 
+            
             out.write(0x2C)
-            out.write(0); out.write(0) // left
-            out.write(0); out.write(0) // top
+            out.write(0); out.write(0) 
+            out.write(0); out.write(0) 
             out.write(width and 0xFF); out.write((width shr 8) and 0xFF)
             out.write(height and 0xFF); out.write((height shr 8) and 0xFF)
-            out.write(0) // no local color table
-            // LZW minimum code size: 8 for a 256-color-ish table (indices fit in a byte).
+            out.write(0) 
+            
             val minCodeSize = 8
             out.write(minCodeSize)
             val compressed = LzwCompressor.compress(indices, minCodeSize)
@@ -261,7 +261,7 @@ object GifExporter {
                 out.write(compressed, pos, chunk)
                 pos += chunk
             }
-            out.write(0) // data sub-block terminator
+            out.write(0) 
         }
 
         fun writeTrailer() {
@@ -270,11 +270,11 @@ object GifExporter {
         }
     }
 
-    /**
-     * GIF LZW compressor. Clear code = 1 << minCodeSize, EOI = clear + 1,
-     * dictionary grows from clear + 2 up to 4096 entries; emits a clear and
-     * resets the table when full.
-     */
+    
+
+
+
+
     object LzwCompressor {
         fun compress(indices: ByteArray, minCodeSize: Int): ByteArray {
             val clear = 1 shl minCodeSize
