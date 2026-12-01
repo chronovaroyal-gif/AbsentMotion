@@ -44,7 +44,7 @@ jobs:
           "$SDKMANAGER" --list --channel=3
           "$SDKMANAGER" --channel=3 --install \
             "platform-tools" \
-            "platforms;android-37" \
+            "platforms;android-37.2" \
             "build-tools;37.0.0" \
             "cmake;3.31.6" \
             "ndk;30.0.16248370"
