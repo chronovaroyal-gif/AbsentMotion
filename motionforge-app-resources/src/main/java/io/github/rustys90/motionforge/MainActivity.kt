@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         if (uri == null) return@registerForActivityResult
         if (pendingImagePicker) {
             if (editor.addMedia(uri, isVideo = false)) {
-                /* state toast handled internally */
+                
             }
             pendingImagePicker = false
         } else {
