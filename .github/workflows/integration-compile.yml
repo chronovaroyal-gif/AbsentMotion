@@ -32,6 +32,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Rust and Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
       - name: Prepare Android SDK from runner image
         shell: bash
         run: |
@@ -47,6 +55,7 @@ jobs:
             "platforms;android-37.2" \
             "build-tools;37.0.0" \
             "cmake;3.31.6" \
+            "ndk;29.0.14206865" \
             "ndk;30.0.16248370"
           # sdkmanager exits after accepting licenses; yes may receive SIGPIPE.
           # Ignore the producer-side SIGPIPE while preserving sdkmanager failures.
