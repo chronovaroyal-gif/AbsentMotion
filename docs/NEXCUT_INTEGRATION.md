@@ -90,3 +90,14 @@ Integration constraints:
 - Do not add any other editor projects beyond these three.
 - Preserve upstream source, GPL/Apache notices, third-party notices and source-offer obligations. Remove upstream names/links from user-facing branding only where legally permitted; never remove licence notices.
 - These three source imports are the first source-integration stage only. The Android Gradle modules, internal Activities/Compose entry points, Hilt/Application reconciliation, Rust/C++ native builds, manifest merges, and single-APK verification remain pending. Do not mark the editors fully integrated or claim the APK is ready until CI and device tests pass.
+
+### Follow-up progress (2026-12-01)
+
+- [x] Resound: add the `:resoundHost` Android library module, include the pinned upstream Kotlin/Compose sources, and expose an internal `NexCutResoundActivity` with Editor, Multitrack and Library destinations.
+- [x] Resound: connect the Audio destination from both compact/mobile and desktop NexCut home menus; remove a duplicate `onOpenAudioEditor` argument that would prevent Kotlin compilation.
+- [x] Resound: include Compose preview dependencies required by the upstream source set.
+- [ ] Resound: confirm Gradle dependency resolution, manifest merge, Kotlin compilation and native FFmpeg packaging. No Actions run or successful compile is recorded for the current branch head.
+- [ ] CalibRaw: create an internal Android library/NativeActivity host and wire its Rust + CMake native build; the current import is still only a pinned submodule.
+- [ ] CropTop: include its core/feature modules, Hilt integration and full native engine as an internal editor; the current import is still only a pinned submodule.
+
+The `NexCut full APK` workflow currently runs on `workflow_dispatch`, `pull_request`, and `push` of `v*` tags. Ordinary pushes to `nexcut-development` do not start it. The branch has not had a PR-triggered run for these commits.
