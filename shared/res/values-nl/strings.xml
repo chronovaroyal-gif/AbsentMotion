@@ -2478,7 +2478,7 @@
     <string name="tools_downloader_intro">Downloadt video\'s en foto\'s van YouTube, Instagram, TikTok en andere sociale media direct naar je galerij. Hiervoor is eenmalig een add-on van %1$d MB nodig.</string>
     <string name="tools_download_progress">Downloaden %1$d%%</string>
     <string name="tools_more">Meer tools volgen in toekomstige updates...</string>
-    <string name="tools_suggestions">Heb je ideeën voor tools? Laat het weten op %1$s, via %2$s of op %3$s!</string>
+    <string name="tools_suggestions">Suggesties voor nieuwe tools kunnen worden meegenomen in toekomstige NexCut-updates.</string>
     <string name="tools_github">GitHub</string>
     <string name="tools_form">het formulier</string>
     <string name="effectbrowser_favorite_preset">Favoriete voorinstelling</string>

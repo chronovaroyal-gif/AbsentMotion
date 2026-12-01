@@ -2550,7 +2550,7 @@
     <string name="tools_downloader_intro">Завантажує відео та зображення з YouTube, Instagram, TikTok та інших соцмереж просто до вашої галереї. Потрібен одноразовий додатковий модуль на %1$d МБ.</string>
     <string name="tools_download_progress">Завантаження %1$d%%</string>
     <string name="tools_more">Нові інструменти з\'являться в наступних оновленнях...</string>
-    <string name="tools_suggestions">Маєте ідеї для інструментів? Залиште їх на %1$s, у %2$s або в %3$s!</string>
+    <string name="tools_suggestions">Пропозиції щодо нових інструментів можуть бути враховані в майбутніх оновленнях NexCut.</string>
     <string name="tools_github">GitHub</string>
     <string name="tools_form">формі</string>
     <string name="effectbrowser_favorite_preset">Улюблений пресет</string>
