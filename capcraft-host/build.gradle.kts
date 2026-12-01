@@ -34,7 +34,7 @@ abstract class StageCapCraftSources : DefaultTask() {
         source.walkTopDown().filter { file ->
             file.isFile &&
                 file.name != "MainActivity.kt" &&
-                file.relativeTo(source).invariantSeparatorsPath != "ui/home/HomeScreen.kt"
+                !file.relativeTo(source).invariantSeparatorsPath.endsWith("/ui/home/HomeScreen.kt")
         }.forEach { file ->
             val target = File(output, file.relativeTo(source).path)
             target.parentFile.mkdirs()
