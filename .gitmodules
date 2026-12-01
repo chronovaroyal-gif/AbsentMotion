@@ -29,3 +29,18 @@
 	path = third_party/CapCraft
 	url = https://github.com/artcraft-android/capcraft-android.git
 	branch = main
+
+[submodule "third_party/CalibRaw"]
+	path = third_party/CalibRaw
+	url = https://github.com/Duecki1/CalibRaw.git
+	branch = main
+
+[submodule "third_party/CropTop"]
+	path = third_party/CropTop
+	url = https://github.com/velinexlabs/croptop.git
+	branch = main
+
+[submodule "third_party/Resound"]
+	path = third_party/Resound
+	url = https://github.com/MikereDD/Resound.git
+	branch = main

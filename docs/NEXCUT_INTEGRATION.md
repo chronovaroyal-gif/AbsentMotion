@@ -69,3 +69,24 @@ No application source or upstream project has been deleted or overwritten by thi
 - [ ] Validate imports, project persistence, voice-over, photo tools, export and lifecycle on an Android device.
 
 CapCraft is distributed under AGPL-3.0-or-later. Its source, upstream notices and third-party licences are retained in the NexCut source tree and packaged licence assets. The NexCut APK has not been built or device-tested as part of this integration step.
+
+
+## Requested editor replacements (approved scope: three projects only)
+
+The user selected exactly these replacements; do not add other new editor projects:
+
+1. **NexCut RAW → CalibRaw** — source pinned at `third_party/CalibRaw`, upstream Android implementation is a Rust/wgpu NativeActivity. It requires its native Rust/CMake/NDK build, Vulkan-capable hardware and Android activity/native-library integration. Licence: GPL-3.0-or-later.
+2. **NexCut Graphics → CropTop** — source pinned at `third_party/CropTop`. It is a multi-module Kotlin/Compose application with a C++/JNI editing engine, Hilt application setup, and its own build-logic. It must be adapted as an internal feature rather than installed as a second app; reconcile the Hilt application requirement with NexCut's existing KinetiFrame Application. Licence: GPL-3.0-or-later.
+3. **NexCut Audio → Resound** — source pinned at `third_party/Resound`. It is a Kotlin/Compose multitrack audio editor with a manual `AppContainer`, FFmpeg dependency, recording, waveform editor and timeline. Expose its Compose root from an internal NexCut Activity or embedded navigation; do not keep a separate launcher. Licence: Apache-2.0.
+
+Pinned upstream commits:
+- CalibRaw: `3b7b15cd172ddea22cd545bbd9d58c187cc56f19`
+- CropTop: `6352e7b28d5213857f0b2beccd32e99a36283c9d`
+- Resound: `fdf6884c6c03adc3103e17c39fc39f87ba05a914`
+
+Integration constraints:
+- Replace the existing RAW and Graphics destinations; do not leave their old simple workspaces as the active editor.
+- Resound becomes the dedicated Audio editor destination. CapCraft remains the unified video/photo/audio-capable studio; avoid duplicate menu entries and decide the handoff so Audio opens Resound.
+- Do not add any other editor projects beyond these three.
+- Preserve upstream source, GPL/Apache notices, third-party notices and source-offer obligations. Remove upstream names/links from user-facing branding only where legally permitted; never remove licence notices.
+- These three source imports are the first source-integration stage only. The Android Gradle modules, internal Activities/Compose entry points, Hilt/Application reconciliation, Rust/C++ native builds, manifest merges, and single-APK verification remain pending. Do not mark the editors fully integrated or claim the APK is ready until CI and device tests pass.
