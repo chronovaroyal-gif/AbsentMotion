@@ -158,7 +158,7 @@ internal fun RawWorkspaceScreen(onClose: () -> Unit) {
                     preview,
                     listOfNotNull(exif?.getAttribute(ExifInterface.TAG_MAKE), exif?.getAttribute(ExifInterface.TAG_MODEL)).joinToString(" ").ifBlank { "Не указана" },
                     exif?.getAttribute(ExifInterface.TAG_LENS_MODEL) ?: "Не указан",
-                    exif?.getAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY) ?: exif?.getAttribute(ExifInterface.TAG_ISO_SPEED_RATINGS) ?: "—",
+                    exif?.getAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY) ?: "—",
                     exif?.getAttribute(ExifInterface.TAG_EXPOSURE_TIME)?.let { "$it s" } ?: "—",
                     exif?.getAttribute(ExifInterface.TAG_F_NUMBER)?.let { "f/$it" } ?: "—",
                     preview?.let { "${it.width} × ${it.height}" } ?: "—",
