@@ -1,0 +1,108 @@
+package com.typezero.resound
+
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.typezero.resound.di.AppContainer
+import com.typezero.resound.feature.edit.EditScreen
+import com.typezero.resound.feature.edit.EditorOpenRequest
+import com.typezero.resound.feature.edit.consumeEditorOpenRequest
+import com.typezero.resound.feature.library.LibraryScreen
+import com.typezero.resound.feature.timeline.TimelineScreen
+import com.typezero.resound.ui.theme.ResoundTheme
+
+class NexCutResoundActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        com.typezero.resound.core.io.ScratchSweeper.sweepAtStartup(cacheDir)
+        val container = AppContainer(applicationContext)
+        setContent {
+            ResoundTheme {
+                NexCutAudioRoot(container)
+            }
+        }
+    }
+}
+
+private enum class NexCutAudioDestination(val label: String) {
+    Editor("Редактор"),
+    Multitrack("Дорожки"),
+    Library("Библиотека"),
+}
+
+@Composable
+private fun NexCutAudioRoot(container: AppContainer) {
+    var destinationName by rememberSaveable {
+        mutableStateOf(NexCutAudioDestination.Editor.name)
+    }
+    val destination = NexCutAudioDestination.valueOf(destinationName)
+    var editorRequestUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var editorRequestId by rememberSaveable { mutableLongStateOf(0L) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NexCutAudioDestination.entries.forEach { item ->
+                    NavigationBarItem(
+                        selected = destination == item,
+                        onClick = { destinationName = item.name },
+                        icon = { Text(when (item) {
+                            NexCutAudioDestination.Editor -> "♫"
+                            NexCutAudioDestination.Multitrack -> "≋"
+                            NexCutAudioDestination.Library -> "▤"
+                        }) },
+                        label = { Text(item.label) },
+                    )
+                }
+            }
+        },
+    ) { contentPadding ->
+        Box(modifier = Modifier.padding(contentPadding)) {
+            when (destination) {
+                NexCutAudioDestination.Editor -> EditScreen(
+                    waveformExtractor = container.waveformExtractor,
+                    ffmpeg = container.ffmpeg,
+                    recorder = container.recordingController,
+                    playerFactory = container.playerFactory,
+                    initialUri = editorRequestUri?.let(Uri::parse),
+                    initialUriRequestId = editorRequestId,
+                    onInitialUriAccepted = { acceptedId ->
+                        val pending = editorRequestUri?.let {
+                            EditorOpenRequest(editorRequestId, it)
+                        }
+                        editorRequestUri = consumeEditorOpenRequest(pending, acceptedId)?.uri
+                    },
+                )
+                NexCutAudioDestination.Multitrack -> TimelineScreen(
+                    waveformExtractor = container.waveformExtractor,
+                    ffmpeg = container.ffmpeg,
+                    session = container.timelineSession,
+                    onBack = { destinationName = NexCutAudioDestination.Editor.name },
+                )
+                NexCutAudioDestination.Library -> LibraryScreen(
+                    onOpenInEditor = { uri ->
+                        editorRequestId += 1
+                        editorRequestUri = uri.toString()
+                        destinationName = NexCutAudioDestination.Editor.name
+                    },
+                )
+            }
+        }
+    }
+}

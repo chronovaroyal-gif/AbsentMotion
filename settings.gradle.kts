@@ -34,3 +34,7 @@ animationModules.forEach { module ->
 // CapCraft is embedded as a library module; its Kotlin UI and Rust engine run inside NexCut.
 include(":capcraftHost")
 project(":capcraftHost").projectDir = file("capcraft-host")
+
+// Dedicated NexCut Audio feature built from the pinned Resound sources.
+include(":resoundHost")
+project(":resoundHost").projectDir = file("resound-host")

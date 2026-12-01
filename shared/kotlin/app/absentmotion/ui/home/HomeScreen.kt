@@ -209,6 +209,7 @@ fun HomeScreen(
     onOpenAnimation: () -> Unit = {},
     onOpenMotionGraphics: () -> Unit = {},
     onOpenStudio: () -> Unit = {},
+    onOpenAudioEditor: () -> Unit = {},
 ) {
     var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
@@ -368,6 +369,7 @@ fun HomeScreen(
                 onGraphics = { appsOpen = false; onOpenMotionGraphics() },
                 onPdf = { appsOpen = false; pdfTool = true },
                 onRaw = { appsOpen = false; rawTool = true },
+                onAudio = { appsOpen = false; onOpenAudioEditor() },
             )
             if (photoEdit) PhotoWorkspaceScreen(onClose = { photoEdit = false })
             if (photoTool == 1) ConvertImageScreen { photoTool = 0 }

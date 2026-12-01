@@ -34,6 +34,7 @@ internal fun NexCutAppsDialog(
     onGraphics: () -> Unit,
     onPdf: () -> Unit,
     onRaw: () -> Unit,
+    onAudio: () -> Unit,
 ) {
     var motionOptions by remember { mutableStateOf(false) }
     AlertDialog(
@@ -41,7 +42,8 @@ internal fun NexCutAppsDialog(
         title = { Text("Приложения NexCut", color = Am.HomeInk, fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                AppChoice("NexCut Studio", "Видео, фото, звук, эффекты и экспорт в одном редакторе", "play", onVideo)
+                AppChoice("NexCut Studio", "Видео, фото, эффекты и экспорт", "play", onVideo)
+                AppChoice("NexCut Audio", "Запись, многодорожечный монтаж и сведение звука", "audio", onAudio)
                 AppChoice("NexCut Motion", "Рисованная анимация и анимация с костями", "motion", { motionOptions = true })
                 AppChoice("NexCut Graphics", "Композиции, слои, ключевые кадры и экспорт", "layers", onGraphics)
                 AppChoice("NexCut PDF", "Просмотр и работа с PDF-документами", "document", onPdf)

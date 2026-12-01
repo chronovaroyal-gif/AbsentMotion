@@ -226,6 +226,8 @@ dependencies {
     implementation(project(":motionforgeHost"))
     // Unified video, photo and audio studio (CapCraft engine and UI).
     implementation(project(":capcraftHost"))
+    // Dedicated multitrack audio editor embedded in NexCut.
+    implementation(project(":resoundHost"))
 
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.ui:ui")

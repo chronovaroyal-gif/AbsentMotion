@@ -362,6 +362,8 @@ class MainActivity : ComponentActivity() {
                                             newTick = deskNewTick, onCollect = ::collectMedia, engine = { engine },
                                             onImportLink = { if (!opening && !openingProject) projectLinkInput = "" },
                                             onOpenStudio = { startActivity(Intent(this@MainActivity, io.github.artcraftandroid.capcraft.NexCutCapCraftActivity::class.java)) },
+                                onOpenAudioEditor = { startActivity(Intent(this@MainActivity, com.typezero.resound.NexCutResoundActivity::class.java)) },
+                                            onOpenAudioEditor = { startActivity(Intent(this@MainActivity, com.typezero.resound.NexCutResoundActivity::class.java)) },
                                             onOpenDrawAnimation = { startActivity(Intent(this@MainActivity, android.app.NativeActivity::class.java)) },
                                             onOpenAnimation = { startActivity(Intent(this@MainActivity, com.donnclab.kinetiframe.MainActivity::class.java)) },
                                             onOpenMotionGraphics = { startActivity(Intent(this@MainActivity, io.github.rustys90.motionforge.MainActivity::class.java)) },

@@ -146,6 +146,7 @@ internal fun DeskHome(
     onOpenAnimation: () -> Unit = {},
     onOpenMotionGraphics: () -> Unit = {},
     onOpenStudio: () -> Unit = {},
+    onOpenAudioEditor: () -> Unit = {},
 ) {
     var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
