@@ -19,3 +19,8 @@
 	path = third_party/ImageToolbox
 	url = https://github.com/T8RIN/ImageToolbox.git
 	branch = master
+
+[submodule "third_party/Trazo"]
+	path = third_party/Trazo
+	url = https://github.com/hazielcampos/trazo.git
+	branch = main

@@ -205,6 +205,7 @@ fun HomeScreen(
     changes: Int = 0,
     engine: (() -> app.absentmotion.engine.EngineThread)? = null,
     onImportLink: (() -> Unit)? = null,
+    onOpenDrawAnimation: () -> Unit = {},
     onOpenAnimation: () -> Unit = {},
     onOpenMotionGraphics: () -> Unit = {},
 ) {
@@ -361,6 +362,7 @@ fun HomeScreen(
             if (appsOpen) NexCutAppsDialog(
                 onDismiss = { appsOpen = false },
                 onVideo = { appsOpen = false; newProject() },
+                onMotionDraw = { appsOpen = false; onOpenDrawAnimation() },
                 onMotion = { appsOpen = false; onOpenAnimation() },
                 onGraphics = { appsOpen = false; onOpenMotionGraphics() },
                 onPhotoConvert = { appsOpen = false; photoTool = 1 },

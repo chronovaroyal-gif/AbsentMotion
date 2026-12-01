@@ -142,6 +142,7 @@ internal fun DeskHome(
     onCollect: ((String) -> Unit)? = null,
     engine: (() -> app.absentmotion.engine.EngineThread)? = null,
     onImportLink: () -> Unit = {},
+    onOpenDrawAnimation: () -> Unit = {},
     onOpenAnimation: () -> Unit = {},
     onOpenMotionGraphics: () -> Unit = {},
 ) {
@@ -218,7 +219,8 @@ internal fun DeskHome(
         if (appsOpen) NexCutAppsDialog(
             onDismiss = { appsOpen = false },
             onVideo = { appsOpen = false; newProject() },
-            onMotion = { appsOpen = false; onOpenAnimation() },
+            onMotionDraw = { appsOpen = false; onOpenDrawAnimation() },
+                onMotion = { appsOpen = false; onOpenAnimation() },
             onGraphics = { appsOpen = false; onOpenMotionGraphics() },
             onPhotoConvert = { appsOpen = false; photoTool = 1 },
             onPhotoEnhance = { appsOpen = false; photoTool = 2 },

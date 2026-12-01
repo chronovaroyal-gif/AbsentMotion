@@ -7,7 +7,8 @@ Ship one Android application and one APK named **NexCut**. The video editor and 
 ## Source projects
 
 - Video / motion-graphics base: [AbsentMotion](https://github.com/Comett1225/AbsentMotion), currently forked into this repository. Upstream licence: GPL-3.0-or-later as stated by its project files.
-- 2D animation feature: [KinetiFrame](https://github.com/DonnC/kinetiframe), branch `develop`. Its README describes frame-by-frame drawing, onion skinning, rigged characters, inverse kinematics, recorded performances, audio/voice-over, camera moves and MP4 export. Its licence is Apache-2.0.
+- Hand-drawn 2D animation feature: [Trazo](https://github.com/hazielcampos/trazo), pinned as a Git submodule. It is built from Rust/egui as an Android NativeActivity library and packaged inside the NexCut APK. Its licence is GPL-3.0-or-later.
+- Rigged 2D animation feature: [KinetiFrame](https://github.com/DonnC/kinetiframe), branch `develop`. It remains a separate editor destination for skeleton/bone animation and inverse kinematics. Its licence is Apache-2.0.
 
 Keep upstream projects and their attribution/notices intact. Do not copy source without preserving the applicable licence and third-party notices.
 
@@ -36,9 +37,9 @@ Keep upstream projects and their attribution/notices intact. Do not copy source 
 1. Keep this repository's AbsentMotion Android app as the single application and launcher.
 2. Bring KinetiFrame's production modules and required app wiring into this Gradle build as internal feature/library modules. Do not include KinetiFrame's independent application module as a second installed app.
 3. Refactor KinetiFrame's root navigation into an embeddable animation entry point (or an internal, non-exported Activity) and keep its ViewModel factory, preferences, repositories and lifecycle ownership intact.
-4. Add a NexCut home destination for **Video editor** and **2D animation**. The two editing engines keep their own project formats and storage until an explicit, tested interchange format is designed.
+4. Add a NexCut home destination for **Video editor** and **2D animation**. The hand-drawn editor (Trazo) and bone-animation editor (KinetiFrame) are separate destinations inside NexCut Motion. Trazo runs as an internal NativeActivity in a dedicated `:trazo` process because its upstream Android event loop terminates its process when the activity closes. The two editors keep their own project formats and storage until an explicit, tested interchange format is designed.
 5. Reconcile Gradle plugin/dependency versions and Android manifest declarations deliberately. Do not blindly replace either project's build files.
-6. Retain Apache-2.0 notices for KinetiFrame and GPL-3.0 notices for AbsentMotion, plus all third-party notices.
+6. Retain GPL-3.0-or-later notices and source availability for Trazo, Apache-2.0 notices for KinetiFrame and GPL-3.0 notices for AbsentMotion, plus all third-party notices.
 7. Add a GitHub Actions build for the single merged APK, run unit/lint/build checks, then test installation and both editor entry points on Android.
 
 ## Current implementation status
@@ -46,8 +47,10 @@ Keep upstream projects and their attribution/notices intact. Do not copy source 
 - [x] Fork branch `nexcut-development` is the development target.
 - [x] AbsentMotion source/build structure inspected.
 - [x] KinetiFrame source, licence, module layout and app entry point inspected.
-- [ ] Import KinetiFrame modules and app wiring into this repository.
-- [ ] Expose the animation studio from the NexCut app.
+- [x] Import KinetiFrame modules and app wiring into this repository.
+- [x] Add Trazo as a pinned source submodule, build its Android native library in CI, package it in the NexCut APK, and expose it as the hand-drawn editor destination.
+- [ ] Complete device validation of Trazo lifecycle, file access, audio permissions and export inside NexCut.
+- [ ] Expose and validate the KinetiFrame rigging studio from the NexCut app.
 - [ ] Add the unified NexCut launcher/home and branding.
 - [ ] Build and test one APK through GitHub Actions.
 

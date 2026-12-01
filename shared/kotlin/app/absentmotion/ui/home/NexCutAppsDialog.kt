@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 internal fun NexCutAppsDialog(
     onDismiss: () -> Unit,
     onVideo: () -> Unit,
+    onMotionDraw: () -> Unit,
     onMotion: () -> Unit,
     onGraphics: () -> Unit,
     onPhotoConvert: () -> Unit,
@@ -40,6 +41,7 @@ internal fun NexCutAppsDialog(
     onPdf: () -> Unit,
     onRaw: () -> Unit,
 ) {
+    var motionOptions by remember { mutableStateOf(false) }
     var photoOptions by remember { mutableStateOf(false) }
     var audioOptions by remember { mutableStateOf(false) }
 
@@ -49,7 +51,7 @@ internal fun NexCutAppsDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 AppChoice("NexCut Video", "Профессиональный видеомонтаж", "play", onVideo)
-                AppChoice("NexCut Motion", "2D-анимация и работа с костями", "motion", onMotion)
+                AppChoice("NexCut Motion", "Рисованная анимация и анимация с костями", "motion", { motionOptions = true })
                 AppChoice("NexCut Graphics", "Композиции, слои, ключевые кадры и экспорт", "layers", onGraphics)
                 AppChoice("NexCut Photo", "Редактирование и конвертация фото", "image", { photoOptions = true })
                 AppChoice("NexCut Audio", "Запись, монтаж и обработка звука", "audio", { audioOptions = true })
@@ -61,6 +63,29 @@ internal fun NexCutAppsDialog(
         containerColor = Am.Card,
         shape = RoundedCornerShape(20.dp),
     )
+
+
+    if (motionOptions) {
+        AlertDialog(
+            onDismissRequest = { motionOptions = false },
+            title = { Text("NexCut Motion", color = Am.HomeInk, fontWeight = FontWeight.SemiBold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    AppChoice("Рисованная анимация", "Рисуй кадры, используй слои и таймлайн", "motion") {
+                        motionOptions = false
+                        onMotionDraw()
+                    }
+                    AppChoice("Анимация с костями", "Управляй персонажем через скелет и IK", "motion") {
+                        motionOptions = false
+                        onMotion()
+                    }
+                }
+            },
+            confirmButton = {},
+            containerColor = Am.Card,
+            shape = RoundedCornerShape(20.dp),
+        )
+    }
 
     if (photoOptions) {
         AlertDialog(

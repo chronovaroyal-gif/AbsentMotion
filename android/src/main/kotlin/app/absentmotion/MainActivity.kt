@@ -361,6 +361,7 @@ class MainActivity : ComponentActivity() {
                                             onHistory = { historyFor = Triple(it.id, it.title, it.damaged) }, onSettings = deskMenu::openSettings, changes = projectsChanged,
                                             newTick = deskNewTick, onCollect = ::collectMedia, engine = { engine },
                                             onImportLink = { if (!opening && !openingProject) projectLinkInput = "" },
+                                            onOpenDrawAnimation = { startActivity(Intent(this@MainActivity, android.app.NativeActivity::class.java)) },
                                             onOpenAnimation = { startActivity(Intent(this@MainActivity, com.donnclab.kinetiframe.MainActivity::class.java)) },
                                             onOpenMotionGraphics = { startActivity(Intent(this@MainActivity, io.github.rustys90.motionforge.MainActivity::class.java)) },
                                         )
@@ -372,6 +373,7 @@ class MainActivity : ComponentActivity() {
                                 onTemplate = ::openTemplate, onTemplateProject = ::projectFromTemplate,
                                 onHistory = { historyFor = Triple(it.id, it.title, it.damaged) }, onCollect = ::collectMedia, changes = projectsChanged, engine = { engine },
                                 onImportLink = { if (!opening && !openingProject) projectLinkInput = "" },
+                                onOpenDrawAnimation = { startActivity(Intent(this@MainActivity, android.app.NativeActivity::class.java)) },
                                 onOpenAnimation = { startActivity(Intent(this@MainActivity, com.donnclab.kinetiframe.MainActivity::class.java)) },
                                 onOpenMotionGraphics = { startActivity(Intent(this@MainActivity, io.github.rustys90.motionforge.MainActivity::class.java)) },
                             )

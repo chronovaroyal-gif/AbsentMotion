@@ -76,6 +76,22 @@
             </intent-filter>
         </activity>
 
+
+        <!-- Trazo is an internal NexCut editor. It runs in its own process because
+             its upstream NativeActivity event loop intentionally exits on close. -->
+        <activity
+            android:name="android.app.NativeActivity"
+            android:label="NexCut Motion"
+            android:exported="false"
+            android:process=":trazo"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode"
+            android:hardwareAccelerated="true"
+            android:theme="@android:style/Theme.Material.NoActionBar">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="trazo_app" />
+        </activity>
+
         <activity
             android:name="com.donnclab.kinetiframe.MainActivity"
             android:exported="false"
