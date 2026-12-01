@@ -100,7 +100,7 @@ android {
         create("compat") {
             dimension = "distribution"
             manifestPlaceholders["variant"] = "compat"
-            minSdk = 26
+            minSdk = 28
             ndk { abiFilters += appAbi }
             buildConfigField("boolean", "COMPATIBLE", "true")
             externalNativeBuild { cmake { arguments += "-DAM_COMPAT=ON" } }
@@ -108,7 +108,7 @@ android {
         create("compat32") {
             dimension = "distribution"
             manifestPlaceholders["variant"] = "compat32"
-            minSdk = 26
+            minSdk = 28
             ndk { abiFilters += "armeabi-v7a" }
             buildConfigField("boolean", "COMPATIBLE", "true")
             externalNativeBuild { cmake { arguments += "-DAM_COMPAT=ON" } }
