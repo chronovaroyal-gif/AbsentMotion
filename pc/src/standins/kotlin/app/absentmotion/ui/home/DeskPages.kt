@@ -57,7 +57,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val WEBSITE = HOME_PAGE
+private val WEBSITE = HOME_PAGE
 
 @Composable
 private fun PageHeader(title: String, onBack: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
