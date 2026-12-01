@@ -41,13 +41,14 @@ jobs:
           test -n "$SDKMANAGER"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          "$SDKMANAGER" --install \
+          "$SDKMANAGER" --list --channel=3
+          "$SDKMANAGER" --channel=3 --install \
             "platform-tools" \
             "platforms;android-37" \
             "build-tools;37.0.0" \
             "cmake;3.31.6" \
             "ndk;30.0.16248370"
-          yes | "$SDKMANAGER" --licenses >/dev/null
+          yes | "$SDKMANAGER" --channel=3 --licenses >/dev/null
 
       - name: Compile NexCut app and Resound integration (no APK)
         run: |
