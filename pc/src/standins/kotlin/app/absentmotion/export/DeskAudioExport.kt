@@ -14,6 +14,43 @@ import java.io.FileDescriptor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+import kotlin.math.roundToInt
+
+internal fun wavHeader(rate: Int, channels: Int, bits: Int, dataBytes: Long): ByteArray {
+    require(rate > 0 && channels in 1..2 && bits in setOf(16, 24))
+    require(dataBytes in 0..(0xFFFFFFFFL - 36))
+    val bytesPerSample = bits / 8
+    val blockAlign = channels * bytesPerSample
+    require(dataBytes % blockAlign == 0L)
+    val byteRate = rate.toLong() * blockAlign
+    require(byteRate <= Int.MAX_VALUE)
+    return ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+        .put("RIFF".toByteArray()).putInt(36 + dataBytes.toInt()).put("WAVE".toByteArray())
+        .put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(channels.toShort()).putInt(rate)
+        .putInt(byteRate.toInt()).putShort(blockAlign.toShort()).putShort(bits.toShort())
+        .put("data".toByteArray()).putInt(dataBytes.toInt()).array()
+}
+
+internal fun pcm16(samples: ShortArray): ByteArray =
+    ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN).apply { asShortBuffer().put(samples) }.array()
+
+internal fun pcm24(samples: FloatArray): ByteArray {
+    val out = ByteArray(samples.size * 3)
+    for (i in samples.indices) {
+        val sample = samples[i].takeIf { it.isFinite() }?.coerceIn(-1f, 1f) ?: 0f
+        val scale = if (sample < 0f) 8388608f else 8388607f
+        val value = (sample * scale).roundToInt().coerceIn(-8388608, 8388607)
+        out[3 * i] = value.toByte()
+        out[3 * i + 1] = (value shr 8).toByte()
+        out[3 * i + 2] = (value shr 16).toByte()
+    }
+    return out
+}
+
+internal fun monoFloats(stereo: FloatArray, channels: Int): FloatArray =
+    if (channels != 1) stereo else FloatArray(stereo.size / 2) { (stereo[2 * it] + stereo[2 * it + 1]) / 2 }
+
+
 internal fun wavFits(frames: Long, channels: Int, bits: Int): Boolean = frames * channels * (bits / 8) <= 0xFFFFFFFFL - 36
 
 internal suspend fun exportAudio(s: ExportSettings, totalUs: Long, mix: AudioMix, out: FileDescriptor, checkStorage: () -> Unit = {}, progress: (Float) -> Unit) = withContext(Dispatchers.IO) {
