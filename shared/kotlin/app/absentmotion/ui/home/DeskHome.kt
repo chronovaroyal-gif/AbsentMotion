@@ -145,6 +145,7 @@ internal fun DeskHome(
     onOpenDrawAnimation: () -> Unit = {},
     onOpenAnimation: () -> Unit = {},
     onOpenMotionGraphics: () -> Unit = {},
+    onOpenStudio: () -> Unit = {},
 ) {
     var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
@@ -218,15 +219,10 @@ internal fun DeskHome(
         if (toReport.isNotEmpty()) DeskImportReport(toReport, onImportShown, onOpen = { onImportShown(); toReport.first().let { if (it.template) onTemplate(it.id) else onOpen(it.id) } })
         if (appsOpen) NexCutAppsDialog(
             onDismiss = { appsOpen = false },
-            onVideo = { appsOpen = false; newProject() },
+            onVideo = { appsOpen = false; onOpenStudio() },
             onMotionDraw = { appsOpen = false; onOpenDrawAnimation() },
                 onMotion = { appsOpen = false; onOpenAnimation() },
             onGraphics = { appsOpen = false; onOpenMotionGraphics() },
-            onPhotoConvert = { appsOpen = false; photoTool = 1 },
-            onPhotoEnhance = { appsOpen = false; photoTool = 2 },
-            onPhotoEdit = { appsOpen = false; photoTool = 3 },
-            onAudioExtract = { appsOpen = false; audioTool = true },
-            onAudioStudio = { appsOpen = false; audioStudio = true },
             onPdf = { appsOpen = false; pdfTool = true },
             onRaw = { appsOpen = false; rawTool = true },
         )

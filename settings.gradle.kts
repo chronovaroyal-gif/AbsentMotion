@@ -30,3 +30,7 @@ animationModules.forEach { module ->
     include(":$module")
     project(":$module").projectDir = file("third_party/KinetiFrame/modules/$module")
 }
+
+// CapCraft is embedded as a library module; its Kotlin UI and Rust engine run inside NexCut.
+include(":capcraftHost")
+project(":capcraftHost").projectDir = file("capcraft-host")

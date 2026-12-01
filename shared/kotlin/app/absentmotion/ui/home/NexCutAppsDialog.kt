@@ -33,24 +33,16 @@ internal fun NexCutAppsDialog(
     onMotionDraw: () -> Unit,
     onMotion: () -> Unit,
     onGraphics: () -> Unit,
-    onPhotoConvert: () -> Unit,
-    onPhotoEnhance: () -> Unit,
-    onPhotoEdit: () -> Unit,
-    onAudioExtract: () -> Unit,
-    onAudioStudio: () -> Unit,
     onPdf: () -> Unit,
     onRaw: () -> Unit,
 ) {
     var motionOptions by remember { mutableStateOf(false) }
-    var photoOptions by remember { mutableStateOf(false) }
-    var audioOptions by remember { mutableStateOf(false) }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Приложения NexCut", color = Am.HomeInk, fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                AppChoice("NexCut Video", "Профессиональный видеомонтаж", "play", onVideo)
+                AppChoice("NexCut Studio", "Видео, фото, звук, эффекты и экспорт в одном редакторе", "play", onVideo)
                 AppChoice("NexCut Motion", "Рисованная анимация и анимация с костями", "motion", { motionOptions = true })
                 AppChoice("NexCut Graphics", "Композиции, слои, ключевые кадры и экспорт", "layers", onGraphics)
                 AppChoice("NexCut Photo", "Редактирование и конвертация фото", "image", { photoOptions = true })
@@ -87,53 +79,6 @@ internal fun NexCutAppsDialog(
         )
     }
 
-    if (photoOptions) {
-        AlertDialog(
-            onDismissRequest = { photoOptions = false },
-            title = { Text("NexCut Photo", color = Am.HomeInk, fontWeight = FontWeight.SemiBold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    AppChoice("Редактор фото", "Яркость, контраст, цвет, поворот и кадрирование", "image") {
-                        photoOptions = false
-                        onPhotoEdit()
-                    }
-                    AppChoice("Конвертация фото", "Форматы и параметры изображения", "image") {
-                        photoOptions = false
-                        onPhotoConvert()
-                    }
-                    AppChoice("Улучшение фото", "AI-коррекция и повышение качества", "sparkles") {
-                        photoOptions = false
-                        onPhotoEnhance()
-                    }
-                }
-            },
-            confirmButton = {},
-            containerColor = Am.Card,
-            shape = RoundedCornerShape(20.dp),
-        )
-    }
-
-    if (audioOptions) {
-        AlertDialog(
-            onDismissRequest = { audioOptions = false },
-            title = { Text("NexCut Audio", color = Am.HomeInk, fontWeight = FontWeight.SemiBold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    AppChoice("Аудиостудия", "Дорожки, прослушивание и монтаж", "audio") {
-                        audioOptions = false
-                        onAudioStudio()
-                    }
-                    AppChoice("Извлечь аудио", "Получить звуковую дорожку из видео", "extract") {
-                        audioOptions = false
-                        onAudioExtract()
-                    }
-                }
-            },
-            confirmButton = {},
-            containerColor = Am.Card,
-            shape = RoundedCornerShape(20.dp),
-        )
-    }
 }
 
 @Composable

@@ -24,3 +24,8 @@
 	path = third_party/Trazo
 	url = https://github.com/hazielcampos/trazo.git
 	branch = main
+
+[submodule "third_party/CapCraft"]
+	path = third_party/CapCraft
+	url = https://github.com/artcraft-android/capcraft-android.git
+	branch = main

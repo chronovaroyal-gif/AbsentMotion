@@ -56,3 +56,16 @@ Keep upstream projects and their attribution/notices intact. Do not copy source 
 - [ ] Build and test one APK through GitHub Actions.
 
 No application source or upstream project has been deleted or overwritten by this planning commit.
+
+
+## Unified NexCut Studio
+
+- [x] Add [CapCraft for Android](https://github.com/artcraft-android/capcraft-android) as a pinned source submodule (AGPL-3.0-or-later).
+- [x] Embed its Android UI, generated UniFFI bindings, Rust editing engine and native media libraries through the internal `:capcraftHost` library module.
+- [x] Route NexCut Studio from the NexCut applications menu; video, photo and audio workflows are provided from the same studio home.
+- [x] Keep NexCut's existing KinetiFrame Application lifecycle and start the CapCraft engine through an internal runtime adapter.
+- [x] Apply a build-time branding overlay to the upstream home/settings screen; keep source and licence availability text, remove the upstream repository link from the app UI.
+- [ ] Run the full GitHub Actions compile after the remaining editor integrations are complete; the CapCraft native build requires FFmpeg, sherpa-onnx, Rust and Android NDK 29.
+- [ ] Validate imports, project persistence, voice-over, photo tools, export and lifecycle on an Android device.
+
+CapCraft is distributed under AGPL-3.0-or-later. Its source, upstream notices and third-party licences are retained in the NexCut source tree and packaged licence assets. The NexCut APK has not been built or device-tested as part of this integration step.
