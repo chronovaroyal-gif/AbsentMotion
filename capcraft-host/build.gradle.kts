@@ -287,7 +287,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.setSrcDirs(listOf(stagedCapCraftJavaDir))
+            java.srcDir(stageCapCraftSources)
             res.srcDir(capcraftResDir)
         }
     }
