@@ -16,16 +16,36 @@ val crateDir: File = rootProject.file("third_party/CapCraft/src/crates/capcraft-
 val cargoWorkspaceDir: File = crateDir.parentFile.parentFile
 val capcraftJavaDir = File(crateDir, "android/app/src/main/java")
 val capcraftResDir = File(crateDir, "android/app/src/main/res")
-val stagedCapCraftJavaDir = layout.buildDirectory.dir("generated/capcraftSources")
 
-// AndroidSourceDirectorySet does not support Gradle's exclude() API. Stage the
-// upstream Kotlin sources while omitting its standalone Activity and the
-// original HomeScreen, which is replaced by the NexCut-branded generated copy.
-val stageCapCraftSources = tasks.register<Sync>("stageCapCraftSources") {
-    from(capcraftJavaDir) {
-        exclude("**/MainActivity.kt", "**/ui/home/HomeScreen.kt")
+// Stage upstream sources without the standalone Activity and original HomeScreen.
+abstract class StageCapCraftSources : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun stage() {
+        val source = sourceDir.get().asFile
+        val output = outputDir.get().asFile
+        output.deleteRecursively()
+        source.walkTopDown().filter { file ->
+            file.isFile &&
+                file.name != "MainActivity.kt" &&
+                file.relativeTo(source).invariantSeparatorsPath != "ui/home/HomeScreen.kt"
+        }.forEach { file ->
+            val target = File(output, file.relativeTo(source).path)
+            target.parentFile.mkdirs()
+            file.copyTo(target, overwrite = true)
+        }
     }
-    into(stagedCapCraftJavaDir)
+}
+
+val stageCapCraftSources = tasks.register<StageCapCraftSources>("stageCapCraftSources") {
+    sourceDir.set(capcraftJavaDir)
+    outputDir.set(layout.buildDirectory.dir("generated/capcraftSources"))
 }
 val rustAbis: List<String> =
     providers.gradleProperty("capcraft.abis").getOrElse("arm64-v8a").split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -287,7 +307,6 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.srcDir(stageCapCraftSources)
             res.srcDir(capcraftResDir)
         }
     }
@@ -359,6 +378,7 @@ androidComponents {
                 ),
             )
         }
+        variant.sources.java?.addGeneratedSourceDirectory(stageCapCraftSources, StageCapCraftSources::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(licences, CopyFiles::outputDir)
         variant.sources.java?.addGeneratedSourceDirectory(icons, LucideIconsTask::outputDir)
         variant.sources.java?.addGeneratedSourceDirectory(brandPatch, CapCraftBrandingPatch::outputDir)
