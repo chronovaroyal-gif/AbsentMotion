@@ -2478,7 +2478,7 @@
     <string name="tools_downloader_intro">YouTube, Instagram, TikTok ve diğer sosyal medyadan videoları ve resimleri doğrudan galerinize indirir. Bir kerelik %1$d MB\'lık bir eklenti gerekir.</string>
     <string name="tools_download_progress">İndiriliyor %%%1$d</string>
     <string name="tools_more">Gelecek güncellemelerde daha fazla araç eklenecek...</string>
-    <string name="tools_suggestions">Araç öneriniz var mı? %1$s, %2$s veya %3$s üzerinden paylaşın!</string>
+    <string name="tools_suggestions">Yeni araç önerileri gelecekteki NexCut güncellemelerinde değerlendirilebilir.</string>
     <string name="tools_github">GitHub</string>
     <string name="tools_form">Form</string>
     <string name="effectbrowser_favorite_preset">Ön ayarı favorilere ekle</string>

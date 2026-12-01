@@ -2478,7 +2478,7 @@
     <string name="tools_downloader_intro">ویدیوها و عکس‌ها را از YouTube، Instagram، TikTok و دیگر شبکه‌های اجتماعی مستقیماً در گالری شما دانلود می‌کند. یک افزونهٔ یک‌باره به حجم %1$d MB لازم دارد.</string>
     <string name="tools_download_progress">در حال دانلود %1$d%%</string>
     <string name="tools_more">ابزارهای بیشتری در به‌روزرسانی‌های بعدی اضافه می‌شوند...</string>
-    <string name="tools_suggestions">پیشنهادی برای ابزارها دارید؟ آن را در %1$s، %2$s یا %3$s مطرح کنید!</string>
+    <string name="tools_suggestions">پیشنهادهای ابزارهای جدید ممکن است در به‌روزرسانی‌های آینده NexCut بررسی شوند.</string>
     <string name="tools_github">GitHub</string>
     <string name="tools_form">فرم</string>
     <string name="effectbrowser_favorite_preset">پریست مورد علاقه</string>
