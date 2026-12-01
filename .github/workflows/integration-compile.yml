@@ -37,6 +37,15 @@ jobs:
         with:
           targets: aarch64-linux-android
 
+      - name: Verify Rust Android standard library
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-linux-android --toolchain stable
+          rustup target list --installed --toolchain stable
+          rustc +stable --print target-libdir --target aarch64-linux-android
+          test -d "$(rustc +stable --print target-libdir --target aarch64-linux-android)"
+
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
 
