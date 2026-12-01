@@ -129,7 +129,7 @@ jobs:
         run: |
           rm -rf third_party/whisper.cpp/models third_party/whisper.cpp/examples third_party/whisper.cpp/bindings third_party/ncnn/examples third_party/ncnn/benchmark third_party/ncnn/python third_party/ncnn/images
           echo 'org.gradle.java.home=/usr/lib/jvm/java-21-openjdk-amd64' >> gradle.properties
-      - name: Build Skia for Android 8
+      - name: Build Skia for Android 9
         run: |
           tools/build_skia.sh compat
           tools/build_skia.sh compat32
@@ -145,10 +145,10 @@ jobs:
           path: |
             ${{ inputs.subdir || '.' }}/android/build/outputs/apk/compat/release/*.apk
             ${{ inputs.subdir || '.' }}/android/build/outputs/apk/compat32/release/*.apk
-      - name: Check that the native libraries load on Android 8
+      - name: Check that the native libraries load on Android 9
         run: |
-          python3 tools/api_floor.py --min 26 android/build/outputs/apk/compat/release/*.apk
-          python3 tools/api_floor.py --abi armeabi-v7a --min 26 android/build/outputs/apk/compat32/release/*.apk
+          python3 tools/api_floor.py --min 28 android/build/outputs/apk/compat/release/*.apk
+          python3 tools/api_floor.py --abi armeabi-v7a --min 28 android/build/outputs/apk/compat32/release/*.apk
 
   x86_64-apk:
     if: ${{ !inputs.diagnostic }}
@@ -204,7 +204,7 @@ jobs:
       - name: Check the lowest Android version the native libraries need
         run: |
           python3 tools/api_floor.py --abi x86_64 android/build/outputs/apk/foss/release/*.apk
-          python3 tools/api_floor.py --abi x86_64 --min 26 android/build/outputs/apk/compat/release/*.apk
+          python3 tools/api_floor.py --abi x86_64 --min 28 android/build/outputs/apk/compat/release/*.apk
 
   verify:
     runs-on: ubuntu-latest
