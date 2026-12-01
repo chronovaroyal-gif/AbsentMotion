@@ -212,7 +212,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    // KinetiFrame animation engine and studio UI, hosted by the NexCut application.
+    
     implementation(project(":core"))
     implementation(project(":engine"))
     implementation(project(":data"))
@@ -222,7 +222,7 @@ dependencies {
     implementation(project(":presentation"))
     implementation(project(":designsystem"))
     implementation(project(":kinetiframeHost"))
-    // Motion graphics compositor hosted inside the same NexCut APK.
+    
     implementation(project(":motionforgeHost"))
 
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
@@ -233,7 +233,7 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.6.2")
     implementation("androidx.camera:camera-view:1.6.2")
     implementation("androidx.exifinterface:exifinterface:1.4.2")
-    // LibRaw decodes sensor RAW data instead of relying on embedded JPEG previews.
+    
     implementation("com.github.dburckh:AndroidLibRaw:2.0.7")
     implementation("com.google.zxing:core:3.5.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
