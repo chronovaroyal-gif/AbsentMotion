@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalog
@@ -8,7 +8,7 @@ import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.withType
 
-/** Shared Android/JVM build conventions from KinetiFrame. */
+
 internal object KinetiFrameBuild {
     const val COMPILE_SDK = 37
     const val TARGET_SDK = 37
