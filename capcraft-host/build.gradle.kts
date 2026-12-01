@@ -2,8 +2,10 @@ import javax.inject.Inject
 import org.gradle.process.ExecOperations
 
 plugins {
-    alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.compose)
+    // Plugin versions are resolved once by the root build; do not request the
+    // version-catalog aliases again from this embedded host module.
+    id("com.android.library")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // The Rust half of the app: this Gradle project is the android/ folder of the `capcraft-android`
