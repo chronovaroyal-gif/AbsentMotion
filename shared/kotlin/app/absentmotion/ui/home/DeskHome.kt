@@ -226,6 +226,7 @@ internal fun DeskHome(
             onGraphics = { appsOpen = false; onOpenMotionGraphics() },
             onPdf = { appsOpen = false; pdfTool = true },
             onRaw = { appsOpen = false; rawTool = true },
+            onAudio = { appsOpen = false; audioStudio = true },
         )
         if (photoTool == 1) ConvertImageScreen { photoTool = 0 }
         if (photoTool == 2) EnhanceImageScreen { photoTool = 0 }
