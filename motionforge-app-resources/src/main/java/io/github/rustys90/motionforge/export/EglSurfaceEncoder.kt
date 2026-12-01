@@ -10,13 +10,13 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 
-/**
- * Draws bitmaps onto a MediaCodec input surface via OpenGL ES 2.0.
- *
- * Software YUV conversion of full-HD frames in Kotlin is far too slow, so
- * every encoder frame takes this path: upload the bitmap as a GL texture,
- * draw a fullscreen quad, stamp the presentation time, swap buffers.
- */
+
+
+
+
+
+
+
 class EglSurfaceEncoder(
     private val inputSurface: Surface,
     private val width: Int,
@@ -126,8 +126,8 @@ class EglSurfaceEncoder(
         return shader
     }
 
-    // Quad covers the whole surface; texcoords are flipped vertically so the
-    // bitmap renders upright (GL texture origin is bottom-left).
+    
+    
     private val quad: FloatBuffer = ByteBuffer
         .allocateDirect(4 * 4 * 4)
         .order(ByteOrder.nativeOrder())
@@ -135,16 +135,16 @@ class EglSurfaceEncoder(
         .apply {
             put(
                 floatArrayOf(
-                    -1f, -1f, 0f, 1f,   // bottom-left
-                    1f, -1f, 1f, 1f,    // bottom-right
-                    -1f, 1f, 0f, 0f,    // top-left
-                    1f, 1f, 1f, 0f      // top-right
+                    -1f, -1f, 0f, 1f,   
+                    1f, -1f, 1f, 1f,    
+                    -1f, 1f, 0f, 0f,    
+                    1f, 1f, 1f, 0f      
                 )
             )
             position(0)
         }
 
-    /** Draw one frame and stamp it with [presentationTimeNs]. */
+    
     fun drawFrame(bitmap: Bitmap, presentationTimeNs: Long) {
         check(!released) { "EglSurfaceEncoder released" }
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId)
