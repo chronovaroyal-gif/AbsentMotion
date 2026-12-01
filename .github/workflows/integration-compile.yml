@@ -48,7 +48,11 @@ jobs:
             "build-tools;37.0.0" \
             "cmake;3.31.6" \
             "ndk;30.0.16248370"
+          # sdkmanager exits after accepting licenses; yes may receive SIGPIPE.
+          # Ignore the producer-side SIGPIPE while preserving sdkmanager failures.
+          set +o pipefail
           yes | "$SDKMANAGER" --channel=3 --licenses >/dev/null
+          set -o pipefail
 
       - name: Compile NexCut app and Resound integration (no APK)
         run: |
