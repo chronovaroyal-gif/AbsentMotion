@@ -48,7 +48,7 @@ abstract class CargoNdkBuild : DefaultTask() {
         val out = outputDir.get().asFile.absolutePath
         // Reproducible: the library mustn't hold the paths it was built in.
         val cargoHome = System.getenv("CARGO_HOME")?.takeIf { it.isNotBlank() } ?: File(System.getProperty("user.home"), ".cargo").absolutePath
-        val remap = rustFlags.get().split(Regex("""\\s+""")).filter { it.isNotBlank() } + listOf(
+        val remap = rustFlags.get().split(Regex("""\s+""")).filter { it.isNotBlank() } + listOf(
             "--remap-path-prefix=${File(workspaceDir.get()).absolutePath}=/capcraft",
             "--remap-path-prefix=$cargoHome=/cargo",
         )
