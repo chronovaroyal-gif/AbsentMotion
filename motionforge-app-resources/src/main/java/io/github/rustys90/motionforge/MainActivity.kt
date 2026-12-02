@@ -124,12 +124,12 @@ class MainActivity : ComponentActivity() {
 
     private fun switchEditor(editorId: String) {
         when (editorId) {
-            "video" -> startActivity(Intent(this, io.github.artcraftandroid.capcraft.NexCutCapCraftActivity::class.java))
-            "audio" -> startActivity(Intent(this, com.typezero.resound.NexCutResoundActivity::class.java))
+            "video" -> startActivity(Intent().setClassName(packageName, "io.github.artcraftandroid.capcraft.NexCutCapCraftActivity"))
+            "audio" -> startActivity(Intent().setClassName(packageName, "com.typezero.resound.NexCutResoundActivity"))
             "draw" -> startActivity(Intent(this, android.app.NativeActivity::class.java))
             "motion" -> Unit
-            "graphics" -> startActivity(Intent(this, com.donnclab.kinetiframe.MainActivity::class.java))
-            "all" -> startActivity(Intent(this, app.absentmotion.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            "graphics" -> startActivity(Intent().setClassName(packageName, "com.donnclab.kinetiframe.MainActivity"))
+            "all" -> startActivity(Intent().setClassName(packageName, "app.absentmotion.MainActivity").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }
     }
 
