@@ -10,7 +10,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import io.github.artcraftandroid.capcraft.engine.userMessage
 import io.github.artcraftandroid.capcraft.ui.CapCraftTheme
@@ -54,11 +59,22 @@ class NexCutCapCraftActivity : ComponentActivity() {
                 when (val r = ready) {
                     null -> Loading()
                     else -> r.fold(
-                        onSuccess = { CapCraftApp(shared.value) { shared.value = emptyList() } },
+                        onSuccess = { CapCraftApp(shared.value, { shared.value = emptyList() }, ::switchEditor) },
                         onFailure = { Failed(it.userMessage) },
                     )
                 }
             }
+        }
+    }
+
+    private fun switchEditor(editor: String) {
+        when (editor) {
+            "video" -> Unit
+            "audio" -> startActivity(Intent(this, com.typezero.resound.NexCutResoundActivity::class.java))
+            "draw" -> startActivity(Intent(this, android.app.NativeActivity::class.java))
+            "motion" -> startActivity(Intent(this, io.github.rustys90.motionforge.MainActivity::class.java))
+            "graphics" -> startActivity(Intent(this, com.donnclab.kinetiframe.MainActivity::class.java))
+            "all" -> finish()
         }
     }
 
@@ -79,7 +95,7 @@ class NexCutCapCraftActivity : ComponentActivity() {
 }
 
 @Composable
-private fun CapCraftApp(shared: List<Uri>, consumeShared: () -> Unit) {
+private fun CapCraftApp(shared: List<Uri>, consumeShared: () -> Unit, onSwitchEditor: (String) -> Unit) {
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
     Box(Modifier.fillMaxSize()) {
         when (val s = screen) {
@@ -96,6 +112,38 @@ private fun CapCraftApp(shared: List<Uri>, consumeShared: () -> Unit) {
             )
         }
         io.github.artcraftandroid.capcraft.ui.common.MediaPickerHost()
+        NexCutEditorSwitcher(onSelect = onSwitchEditor)
+    }
+}
+
+
+@Composable
+private fun NexCutEditorSwitcher(onSelect: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+        Box(Modifier.padding(top = 42.dp, end = 12.dp)) {
+            IconButton(onClick = { expanded = true }) {
+                Text("NexCut ▾", color = Palette.White)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                listOf(
+                    "video" to "NexCut Video",
+                    "audio" to "NexCut Audio",
+                    "draw" to "NexCut Motion — рисование",
+                    "motion" to "NexCut Motion — анимация",
+                    "graphics" to "NexCut Graphics",
+                    "all" to "Все редакторы",
+                ).forEach { (id, label) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            expanded = false
+                            onSelect(id)
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
