@@ -1,12 +1,17 @@
 package com.typezero.resound
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -18,6 +23,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import com.typezero.resound.di.AppContainer
 import com.typezero.resound.feature.edit.EditScreen
 import com.typezero.resound.feature.edit.EditorOpenRequest
@@ -34,7 +41,49 @@ class NexCutResoundActivity : ComponentActivity() {
         val container = AppContainer(applicationContext)
         setContent {
             ResoundTheme {
-                NexCutAudioRoot(container)
+                NexCutAudioRoot(container, ::switchEditor)
+            }
+        }
+    }
+
+    private fun switchEditor(editor: String) {
+        when (editor) {
+            "video" -> startActivity(Intent(this, io.github.artcraftandroid.capcraft.NexCutCapCraftActivity::class.java))
+            "audio" -> Unit
+            "draw" -> startActivity(Intent(this, android.app.NativeActivity::class.java))
+            "motion" -> startActivity(Intent(this, io.github.rustys90.motionforge.MainActivity::class.java))
+            "graphics" -> startActivity(Intent(this, com.donnclab.kinetiframe.MainActivity::class.java))
+            "all" -> finish()
+        }
+    }
+}
+
+
+@Composable
+private fun NexCutEditorSwitcher(onSelect: (String) -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+        Box(Modifier.padding(top = 8.dp, end = 8.dp)) {
+            IconButton(onClick = { expanded = true }) {
+                Text("NexCut ▾")
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                listOf(
+                    "video" to "NexCut Video",
+                    "audio" to "NexCut Audio",
+                    "draw" to "NexCut Motion — рисование",
+                    "motion" to "NexCut Motion — анимация",
+                    "graphics" to "NexCut Graphics",
+                    "all" to "Все редакторы",
+                ).forEach { (id, label) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            expanded = false
+                            onSelect(id)
+                        },
+                    )
+                }
             }
         }
     }
@@ -47,7 +96,7 @@ private enum class NexCutAudioDestination(val label: String) {
 }
 
 @Composable
-private fun NexCutAudioRoot(container: AppContainer) {
+private fun NexCutAudioRoot(container: AppContainer, onSwitchEditor: (String) -> Unit) {
     var destinationName by rememberSaveable {
         mutableStateOf(NexCutAudioDestination.Editor.name)
     }
@@ -73,7 +122,7 @@ private fun NexCutAudioRoot(container: AppContainer) {
             }
         },
     ) { contentPadding ->
-        Box(modifier = Modifier.padding(contentPadding)) {
+        Box(modifier = Modifier.padding(contentPadding).fillMaxSize()) {
             when (destination) {
                 NexCutAudioDestination.Editor -> EditScreen(
                     waveformExtractor = container.waveformExtractor,
@@ -103,6 +152,7 @@ private fun NexCutAudioRoot(container: AppContainer) {
                     },
                 )
             }
+            NexCutEditorSwitcher(onSelect = onSwitchEditor)
         }
     }
 }
