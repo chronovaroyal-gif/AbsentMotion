@@ -1198,10 +1198,11 @@ private fun exportAudioSegment(
         val pfd = context.contentResolver.openFileDescriptor(target, "w")
             ?: throw IllegalStateException("Не удалось создать файл")
         pfd.use { descriptor ->
-            muxer = MediaMuxer(descriptor.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val activeMuxer = MediaMuxer(descriptor.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            muxer = activeMuxer
             try {
-                val outputTrack = muxer!!.addTrack(format)
-                muxer!!.start()
+                val outputTrack = activeMuxer.addTrack(format)
+                activeMuxer.start()
                 started = true
                 val buffer = java.nio.ByteBuffer.allocate(1024 * 1024)
                 val info = MediaCodec.BufferInfo()
@@ -1217,7 +1218,7 @@ private fun exportAudioSegment(
                     if (sampleTime < 0 || sampleTime > endUs) break
                     if (sampleTime >= startUs) {
                         info.set(0, size, (sampleTime - startUs).coerceAtLeast(0L), extractor.sampleFlags)
-                        muxer!!.writeSampleData(outputTrack, buffer, info)
+                        activeMuxer.writeSampleData(outputTrack, buffer, info)
                         writtenSamples += 1
                     }
                     if (!extractor.advance()) break
@@ -1327,7 +1328,7 @@ private suspend fun exportAudioMix(
     require(totalMs > 0L) { "Не удалось определить длительность микса" }
     val rate = sampleRate
     val bytesPerFrame = channels.toLong() * (bitDepth / 8)
-    val totalFrames = totalMs.toLong() * rate / 1000L
+    val totalFrames = totalMs * rate / 1000L
     val dataBytes = totalFrames * bytesPerFrame
     require(dataBytes <= 0xFFFFFFFFL - 36L) { "Микс слишком длинный для WAV; сократите дорожки" }
     var scene = Scene.create("NexCut Audio Mix", 1, 1, 30, android.graphics.Color.BLACK)
