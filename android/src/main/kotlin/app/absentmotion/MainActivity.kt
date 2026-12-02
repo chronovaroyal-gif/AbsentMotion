@@ -150,6 +150,7 @@ import app.absentmotion.ui.theme.enterZoom
 import app.absentmotion.ui.home.DialogPill
 
 class MainActivity : ComponentActivity() {
+    private var launchedDefaultVideo = false
     private val visualPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) MediaPicks.addPictures(listOf(uri))
     }
@@ -343,6 +344,19 @@ class MainActivity : ComponentActivity() {
                     else -> "home"
                 }
                 LaunchedEffect(screen) { CrashLogs.onScreen(screen) }
+                LaunchedEffect(first, startupReady) {
+                    if (
+                        first == null &&
+                        startupReady &&
+                        savedInstanceState == null &&
+                        intent.action == Intent.ACTION_MAIN &&
+                        !launchedDefaultVideo &&
+                        !isFinishing
+                    ) {
+                        launchedDefaultVideo = true
+                        startActivity(Intent(this@MainActivity, io.github.artcraftandroid.capcraft.NexCutCapCraftActivity::class.java))
+                    }
+                }
                 if (open == null && first != null) {
                     Onboarding(settings, first, { engine }) { firstRun = null; app.absentmotion.ui.tutorial.Tutorial.firstRunFinished(settings) }
                 } else if (open == null) {
