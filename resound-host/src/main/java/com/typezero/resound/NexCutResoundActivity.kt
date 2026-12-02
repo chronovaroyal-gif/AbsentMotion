@@ -48,12 +48,12 @@ class NexCutResoundActivity : ComponentActivity() {
 
     private fun switchEditor(editor: String) {
         when (editor) {
-            "video" -> startActivity(Intent(this, io.github.artcraftandroid.capcraft.NexCutCapCraftActivity::class.java))
+            "video" -> startActivity(Intent().setClassName(packageName, "io.github.artcraftandroid.capcraft.NexCutCapCraftActivity"))
             "audio" -> Unit
             "draw" -> startActivity(Intent(this, android.app.NativeActivity::class.java))
-            "motion" -> startActivity(Intent(this, io.github.rustys90.motionforge.MainActivity::class.java))
-            "graphics" -> startActivity(Intent(this, com.donnclab.kinetiframe.MainActivity::class.java))
-            "all" -> startActivity(Intent(this, app.absentmotion.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            "motion" -> startActivity(Intent().setClassName(packageName, "io.github.rustys90.motionforge.MainActivity"))
+            "graphics" -> startActivity(Intent().setClassName(packageName, "com.donnclab.kinetiframe.MainActivity"))
+            "all" -> startActivity(Intent().setClassName(packageName, "app.absentmotion.MainActivity").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }
     }
 }
