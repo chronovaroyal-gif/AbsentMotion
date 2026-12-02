@@ -53,7 +53,7 @@ class NexCutResoundActivity : ComponentActivity() {
             "draw" -> startActivity(Intent(this, android.app.NativeActivity::class.java))
             "motion" -> startActivity(Intent(this, io.github.rustys90.motionforge.MainActivity::class.java))
             "graphics" -> startActivity(Intent(this, com.donnclab.kinetiframe.MainActivity::class.java))
-            "all" -> finish()
+            "all" -> startActivity(Intent(this, app.absentmotion.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }
     }
 }
