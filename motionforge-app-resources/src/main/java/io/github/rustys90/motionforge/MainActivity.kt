@@ -11,19 +11,59 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import io.github.rustys90.motionforge.media.MediaFiles
 import io.github.rustys90.motionforge.state.EditorState
 import io.github.rustys90.motionforge.ui.EditorScreen
+
+
+@Composable
+private fun NexCutEditorSwitcher(onSelect: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+        Box(Modifier.padding(top = 8.dp, end = 8.dp)) {
+            IconButton(onClick = { expanded = true }) {
+                Text("NexCut ▾")
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                listOf(
+                    "video" to "NexCut Video",
+                    "audio" to "NexCut Audio",
+                    "draw" to "NexCut Motion — рисование",
+                    "motion" to "NexCut Motion — анимация",
+                    "graphics" to "NexCut Graphics",
+                    "all" to "Все редакторы",
+                ).forEach { (id, label) ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            expanded = false
+                            onSelect(id)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
 
 class MainActivity : ComponentActivity() {
 
@@ -82,6 +122,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun switchEditor(editorId: String) {
+        when (editorId) {
+            "video" -> startActivity(Intent(this, io.github.artcraftandroid.capcraft.NexCutCapCraftActivity::class.java))
+            "audio" -> startActivity(Intent(this, com.typezero.resound.NexCutResoundActivity::class.java))
+            "draw" -> startActivity(Intent(this, android.app.NativeActivity::class.java))
+            "motion" -> Unit
+            "graphics" -> startActivity(Intent(this, com.donnclab.kinetiframe.MainActivity::class.java))
+            "all" -> finish()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -122,6 +173,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onClose = { finish() }
                         )
+                        NexCutEditorSwitcher(onSelect = ::switchEditor)
                     }
                 }
             }
