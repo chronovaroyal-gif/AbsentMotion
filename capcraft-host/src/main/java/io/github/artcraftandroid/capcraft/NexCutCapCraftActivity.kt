@@ -123,7 +123,7 @@ private fun NexCutEditorSwitcher(onSelect: (String) -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
         Box(Modifier.padding(top = 42.dp, end = 12.dp)) {
             IconButton(onClick = { expanded = true }) {
-                Text("NexCut ▾", color = Palette.White)
+                Text("NexCut ▾", style = Type.Body)
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 listOf(
