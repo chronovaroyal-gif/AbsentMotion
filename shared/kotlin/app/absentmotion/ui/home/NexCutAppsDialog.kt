@@ -42,7 +42,7 @@ internal fun NexCutAppsDialog(
         title = { Text("Приложения NexCut", color = Am.HomeInk, fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                AppChoice("NexCut Studio", "Видео, фото, эффекты и экспорт", "play", onVideo)
+                AppChoice("NexCut Video", "Видеомонтаж, фото, эффекты и экспорт", "play", onVideo)
                 AppChoice("NexCut Audio", "Запись, многодорожечный монтаж и сведение звука", "audio", onAudio)
                 AppChoice("NexCut Motion", "Рисованная анимация и анимация с костями", "motion", { motionOptions = true })
                 AppChoice("NexCut Graphics", "Композиции, слои, ключевые кадры и экспорт", "layers", onGraphics)
