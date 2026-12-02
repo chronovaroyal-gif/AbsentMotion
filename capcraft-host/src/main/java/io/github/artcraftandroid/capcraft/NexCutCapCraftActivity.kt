@@ -72,8 +72,8 @@ class NexCutCapCraftActivity : ComponentActivity() {
             "video" -> Unit
             "audio" -> startActivity(Intent().setClassName(packageName, "com.typezero.resound.NexCutResoundActivity"))
             "draw" -> startActivity(Intent(this, android.app.NativeActivity::class.java))
-            "motion" -> startActivity(Intent().setClassName(packageName, "io.github.rustys90.motionforge.MainActivity"))
-            "graphics" -> startActivity(Intent().setClassName(packageName, "com.donnclab.kinetiframe.MainActivity"))
+            "motion" -> startActivity(Intent().setClassName(packageName, "com.donnclab.kinetiframe.MainActivity"))
+            "graphics" -> startActivity(Intent().setClassName(packageName, "io.github.rustys90.motionforge.MainActivity"))
             "all" -> startActivity(Intent().setClassName(packageName, "app.absentmotion.MainActivity").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }
     }

@@ -127,8 +127,8 @@ class MainActivity : ComponentActivity() {
             "video" -> startActivity(Intent().setClassName(packageName, "io.github.artcraftandroid.capcraft.NexCutCapCraftActivity"))
             "audio" -> startActivity(Intent().setClassName(packageName, "com.typezero.resound.NexCutResoundActivity"))
             "draw" -> startActivity(Intent(this, android.app.NativeActivity::class.java))
-            "motion" -> Unit
-            "graphics" -> startActivity(Intent().setClassName(packageName, "com.donnclab.kinetiframe.MainActivity"))
+            "motion" -> startActivity(Intent().setClassName(packageName, "com.donnclab.kinetiframe.MainActivity"))
+            "graphics" -> Unit
             "all" -> startActivity(Intent().setClassName(packageName, "app.absentmotion.MainActivity").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }
     }
